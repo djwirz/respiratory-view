@@ -1,0 +1,31 @@
+# Running locally
+
+Needs Docker, Node 22 and uv.
+
+```bash
+docker compose up -d --build
+```
+
+HAPI takes a minute to start. Wait for `http://localhost:8082/fhir/metadata`, then load the cohort (pinned `synthetic-cohort` v0.2.0, ids kept as in fhir-over-mcp's ADR 0010):
+
+```bash
+uv run load-cohort
+```
+
+| Part | Address |
+|---|---|
+| App | http://localhost:4000 (launch page: `/launch.html`) |
+| SMART launcher | http://localhost:8091 |
+| HAPI (R4) | http://localhost:8082/fhir |
+
+HAPI uses host port 8082 because late-sync's own HAPI uses 8080. HAPI keeps data in memory: after a restart, load the cohort again.
+
+## Launching a patient
+Open the launcher, set "App's Launch URL" to `http://localhost:4000/launch.html`, pick a patient and press Launch. Or build the URL: `launch.html?iss=<launcher>/v/r4/fhir&launch=<code>`, where the code is the base64url of a JSON array with the patient id second and the encounter fourth. Use `"NONE"` for the encounter: `"AUTO"` fails on this cohort ("failed to auto-select the first encounter") and `""` shows a picker. [app/e2e/launch.ts](../app/e2e/launch.ts) builds it.
+
+## Tests
+```bash
+uv run pytest
+cd app && npm test        # unit
+cd app && npx playwright install chromium && npx playwright test   # needs the stack above
+```

@@ -150,8 +150,8 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 | # | Question | Leaning | By |
 |---|---|---|---|
 | 1 | How does late-sync export each sensor's last sync time? | A `Device` extension; a request to late-sync | slice 2 |
-| 2 | Does the launcher's patient picker need to be a custom list of ids for the cohort? | Enter ids by hand or use a launch config | slice 1 |
-| 3 | Which scopes does a real EHR need that the launcher doesn't enforce? | Document, do not build | slice 1 |
+| 2 | Does the launcher's patient picker need to be a custom list of ids for the cohort? | **Settled in slice 1:** no. A launch code carrying the patient id works, and the launcher's own page picks from HAPI. Use encounter `NONE` ([running locally](running-locally.md)) | slice 1 |
+| 3 | Which scopes does a real EHR need that the launcher doesn't enforce? | **Partly settled in slice 1:** granular `patient/<Type>.read` scopes work through the launcher, though its smart-configuration lists only `patient/*.*`; a real EHR's supported scopes are not checked and not built | slice 1 |
 | 4 | Is the summary service Python (reusing fhir-over-mcp) or a TypeScript service? | Python | slice 4 |
 | 5 | Does the cohort hold FEV1 as well as FEV1/FVC? | Check by code | slice 2 |
 | 6 | Hand-drawn SVG or a chart library for the strips? | SVG, for the patterns | slice 2 |
