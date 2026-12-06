@@ -2,7 +2,7 @@
 
 A SMART on FHIR app for clinicians that shows an asthma or COPD patient's controller and rescue inhaler use and lung-function readings, and says how much of that data has actually arrived. A day with no sync is drawn as "not known", never as zero.
 
-**Status:** planned. This repo holds the design only: [artifact spec](docs/artifact-spec.md), [spec](docs/spec.md) and [decisions](docs/adr/). Nothing is built yet.
+**Status:** building. Design: [artifact spec](docs/artifact-spec.md), [spec](docs/spec.md) and [decisions](docs/adr/). The stack launches a patient from a SMART launcher into a bare app; the strips are not built yet. Run it: [docs/running-locally.md](docs/running-locally.md).
 
 **Not a medical device and gives no clinical advice.** Synthetic patients only. It describes what a record shows; it does not predict risk or events, and has no location features or alerts shared between patients ([ADR 0007](docs/adr/0007-patent-awareness.md); not legal advice).
 
