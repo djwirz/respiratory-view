@@ -19,8 +19,9 @@ jobs:
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy tools tests
-      - run: uv run pytest -q
+      - run: uv run mypy tools services evals tests
+      - run: uv run pytest -q # the tests that need the local HAPI skip here; e2e runs them
+      - run: uv run rv-eval # oracle and null baselines: free, no model
 
   app:
     name: App (types, unit tests, build)
@@ -53,6 +54,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
+      # No ANTHROPIC_API_KEY here, on purpose: the summary service must say "unavailable".
       - run: docker compose up -d --build
       - name: Wait for HAPI
         run: |
@@ -66,6 +68,8 @@ jobs:
       - run: uv sync
       - run: uv run load-cohort
       - run: uv run load-adherence
+      - name: Tools enough for the summary (scripted reader, real MCP server, no model)
+        run: uv run pytest -q tests/test_tools_enough.py
       - run: npm ci
         working-directory: app
       - run: npx playwright install --with-deps chromium

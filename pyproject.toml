@@ -1,29 +1,48 @@
 [project]
 name = "respiratory-view-tools"
 version = "0.0.0"
-description = "Cohort loader and (later) the summary service and evals for Respiratory view."
-requires-python = ">=3.12"
-dependencies = ["httpx", "synthetic-cohort"]
+description = "Cohort loader, summary service and evals for Respiratory view."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "anthropic>=2.14.0",
+    "fastapi>=0.115",
+    "fhir-over-mcp",
+    "httpx",
+    "synthetic-cohort",
+    "uvicorn>=0.37",
+]
 
 [project.scripts]
 load-cohort = "respiratory_view_tools.load:main"
 load-adherence = "respiratory_view_tools.load:main_adherence"
+rv-eval = "respiratory_view_evals.cli:main"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
+dev = ["pytest", "pytest-asyncio", "ruff", "mypy"]
 
 [tool.uv.sources]
 synthetic-cohort = { git = "https://github.com/djwirz/synthetic-cohort", tag = "v0.2.0" }
+# Pinned to the commit of fhir-over-mcp PR #19 (v0.2.0: late-sync Observation fields) until that
+# is merged and tagged; then switch to the tag (ADR 0013).
+fhir-over-mcp = { git = "https://github.com/djwirz/fhir-over-mcp", rev = "c21c0e12aeb3f2b99085a8248815ec0a58f8b1ea" }
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tools/respiratory_view_tools"]
+packages = [
+    "tools/respiratory_view_tools",
+    "services/summary/respiratory_view_summary",
+    "evals/respiratory_view_evals",
+]
 
 [tool.ruff]
 line-length = 100
 
 [tool.mypy]
 strict = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

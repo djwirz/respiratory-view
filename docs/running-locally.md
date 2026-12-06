@@ -20,8 +20,24 @@ uv run load-adherence
 | App | http://localhost:4000 (launch page: `/launch.html`) |
 | SMART launcher | http://localhost:8091 |
 | HAPI (R4) | http://localhost:8082/fhir |
+| Summary service | http://localhost:8092 (`/health`) |
 
 HAPI uses host port 8082 because late-sync's own HAPI uses 8080. HAPI keeps data in memory: after a restart, load the cohort and the adherence data again. The strips take a couple of seconds to appear.
+
+## The summary
+The summary box under the strips calls the summary service. With no key it says the summary is unavailable and the strips stand alone, which is how CI runs. To try a real summary (it spends a little money, so read the caps first), put a key in your shell or an untracked `.env` file and restart only that service:
+
+```bash
+export ANTHROPIC_API_KEY=...   # never commit it
+docker compose up -d summary
+```
+
+`SUMMARY_MODEL` (default `claude-haiku-5-5`) and `SUMMARY_COST_CAP_USD` (default 0.25 a request) are set the same way. The key lives only in that container. The free checks need no key:
+
+```bash
+uv run rv-eval                                   # oracle and null baselines
+uv run pytest tests/test_tools_enough.py         # a scripted reader through the real MCP server (needs the stack and the loaded data)
+```
 
 ## Launching a patient
 Open the launcher, set "App's Launch URL" to `http://localhost:4000/launch.html`, pick a patient and press Launch. Or build the URL: `launch.html?iss=<launcher>/v/r4/fhir&launch=<code>`, where the code is the base64url of a JSON array with the patient id second and the encounter fourth. Use `"NONE"` for the encounter: `"AUTO"` fails on this cohort ("failed to auto-select the first encounter") and `""` shows a picker. [app/e2e/launch.ts](../app/e2e/launch.ts) builds it.

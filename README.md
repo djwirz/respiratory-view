@@ -6,7 +6,7 @@ A SMART on FHIR app for clinicians that shows an asthma or COPD patient's contro
 
 ![Controller and rescue strips for one synthetic patient](docs/media/strips.png)
 
-Lung function (points only, no verdicts), a day-by-day detail, the last sync (once late-sync reports it) and "updated since you last looked" marks are in; the summary is not built yet.
+Lung function (points only, no verdicts), a day-by-day detail, the last sync (once late-sync reports it) and "updated since you last looked" marks are in. Slice 4a adds the summary: a service that reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp), a box under the strips that shows only figures it can find and count itself, and evals with free baselines. No model run has been done yet and no results are claimed: that is slice 4b, by hand, with a cost cap. With no key the box says the summary is unavailable.
 
 ![Lung function, the strips and a selected day's detail](docs/media/lung-and-detail.png) Run it: [docs/running-locally.md](docs/running-locally.md).
 
