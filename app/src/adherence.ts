@@ -23,6 +23,10 @@ export interface Day {
   dosesTaken: number | null;
   dosesScheduled: number | null;
   clockNote: boolean;
+  /** The Observation this day came from, and the sensor's Device id, for the detail panel. */
+  ref?: string;
+  deviceId?: string;
+  issued?: string;
 }
 
 interface Coding {
@@ -46,6 +50,8 @@ export interface AdherenceObservation {
   valueQuantity?: Quantity;
   component?: Component[];
   note?: { text?: string }[];
+  device?: { reference?: string };
+  issued?: string;
 }
 
 export function roleOf(obs: AdherenceObservation): Role | null {
@@ -71,7 +77,18 @@ export function toDay(obs: AdherenceObservation): Day | null {
   const value = obs.valueQuantity?.value;
   const hasNumber = typeof value === "number";
   const clockNote = obs.note?.some((n) => /clock/i.test(n.text ?? "")) ?? false;
-  const base = { date, role, changed: false, dosesTaken: null, dosesScheduled: null, clockNote };
+  const deviceId = obs.device?.reference?.replace(/^Device\//, "");
+  const base = {
+    date,
+    role,
+    changed: false,
+    dosesTaken: null,
+    dosesScheduled: null,
+    clockNote,
+    ref: obs.id ? `Observation/${obs.id}` : undefined,
+    deviceId,
+    issued: obs.issued,
+  };
   const unknown: Day = { ...base, state: "unknown", puffs: null, atLeast: false };
 
   switch (obs.status) {
@@ -114,15 +131,15 @@ export function describe(day: Day): string {
     timeZone: "UTC",
   });
   const what = day.role === "controller" ? "controller" : "rescue";
-  if (day.state === "unknown") return `${label}: ${what} not known. Nothing proves what happened this day.`;
+  const clock = day.clockNote ? " The sensor clock jumped around this day, so it cannot be proven complete." : "";
+  if (day.state === "unknown") return `${label}: ${what} not known. Nothing proves what happened this day.${clock}`;
   if (day.state === "provisional") {
     const count = day.puffs === null ? "no puffs seen so far" : `at least ${day.puffs} puffs`;
-    return `${label}: ${what} provisional, ${count}. Not proven complete; it may still change.`;
+    return `${label}: ${what} provisional, ${count}. Not proven complete; it may still change.${clock}`;
   }
   const doses =
     day.role === "controller" && day.dosesTaken !== null && day.dosesScheduled !== null
       ? `${day.dosesTaken} of ${day.dosesScheduled} doses taken, `
       : "";
-  const note = day.clockNote ? " The sensor clock jumped around this day." : "";
-  return `${label}: ${what} confirmed, ${doses}${day.puffs} puffs.${day.changed ? " Changed after it was confirmed." : ""}${note}`;
+  return `${label}: ${what} confirmed, ${doses}${day.puffs} puffs.${day.changed ? " Changed after it was confirmed." : ""}${clock}`;
 }

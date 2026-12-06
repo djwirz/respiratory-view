@@ -61,8 +61,8 @@ test("not a medical device is on the page", async ({ page }) => {
   await expect(page.getByText("Not a medical device")).toBeVisible();
 });
 
-test.skip(!process.env.SCREENSHOT, "docs screenshot, only with SCREENSHOT=1");
 test("screenshot for the docs", async ({ page }) => {
+  test.skip(!process.env.SCREENSHOT, "docs screenshot, only with SCREENSHOT=1");
   await page.setViewportSize({ width: 900, height: 1100 });
   await page.screenshot({ path: "../docs/media/strips.png", fullPage: true });
 });

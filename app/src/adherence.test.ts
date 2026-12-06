@@ -75,6 +75,12 @@ test("an unknown day's words never include a count", () => {
   expect(describeDay(d!)).not.toMatch(/\b0\b|zero/);
 });
 
+test("a provisional day touched by a clock jump says why", () => {
+  const d = toDay(obs({ status: "preliminary", note: [{ text: "Not confirmed: the sensor's clock jumped during or around this day, so the count cannot be proven complete." }] }));
+  expect(d?.clockNote).toBe(true);
+  expect(describeDay(d!)).toMatch(/clock jumped.*cannot be proven complete/);
+});
+
 test("observations that are not late-sync's are ignored", () => {
   expect(toDay(obs({ status: "final", code: { coding: [{ system: "http://loinc.org", code: "8867-4" }] } }))).toBeNull();
 });

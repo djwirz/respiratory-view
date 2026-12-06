@@ -6,7 +6,9 @@ A SMART on FHIR app for clinicians that shows an asthma or COPD patient's contro
 
 ![Controller and rescue strips for one synthetic patient](docs/media/strips.png)
 
-Lung function and the summary are not built yet. Run it: [docs/running-locally.md](docs/running-locally.md).
+Lung function (points only, no verdicts), a day-by-day detail, the last sync (once late-sync reports it) and "updated since you last looked" marks are in; the summary is not built yet.
+
+![Lung function, the strips and a selected day's detail](docs/media/lung-and-detail.png) Run it: [docs/running-locally.md](docs/running-locally.md).
 
 **Not a medical device and gives no clinical advice.** Synthetic patients only. It describes what a record shows; it does not predict risk or events, and has no location features or alerts shared between patients ([ADR 0007](docs/adr/0007-patent-awareness.md); not legal advice).
 
