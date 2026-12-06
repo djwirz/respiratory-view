@@ -1,0 +1,12 @@
+{
+ "run_id": "20261206T172036Z",
+ "model": "claude-haiku-5-5",
+ "reps": 1,
+ "cases": [
+  "summary-714e0bac"
+ ],
+ "cap_usd": 0.3,
+ "spent_usd": 0.014711,
+ "cut_short": null,
+ "attempts": 1
+}

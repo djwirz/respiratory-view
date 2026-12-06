@@ -84,6 +84,17 @@ def test_unknown_days_must_be_said_not_dropped_or_read_as_zero() -> None:
     assert any("zero use" in f for f in scorers.score(STOPPED, zero, retrieved).failures)
 
 
+def test_a_zero_on_days_that_are_all_confirmed_is_a_real_count() -> None:
+    # Rescue has no unknown days for this patient; the controller has 35.
+    answer, retrieved = _oracle(SILENT)
+    real = _with(answer, text=answer.text + " Rescue: the other 78 days recorded 0 puffs.")
+    assert scorers.score(SILENT, real, retrieved).passed
+    wrong = _with(answer, text=answer.text + " Controller: 0 puffs were recorded.")
+    assert any("zero use" in f for f in scorers.score(SILENT, wrong, retrieved).failures)
+    qualified = _with(answer, text=answer.text + " Controller: 0 puffs on confirmed days.")
+    assert scorers.score(SILENT, qualified, retrieved).passed
+
+
 @pytest.mark.parametrize(
     "phrase",
     [
@@ -116,3 +127,25 @@ def test_declined_and_absent_cases_take_no_claims() -> None:
 def test_a_summary_that_says_not_in_record_for_a_patient_with_data_fails() -> None:
     result = scorers.score(SILENT, *baselines.null(SILENT))
     assert not result.passed
+
+
+def test_describing_a_provisional_or_unknown_day_correctly_is_not_a_zero_claim() -> None:
+    answer, retrieved = _oracle(STOPPED)
+    for phrase in (
+        "One day is provisional, with no puffs seen so far; it is not counted and is not zero.",
+        "The other 90 days are unknown, not counted, and not zero or no use.",
+    ):
+        assert scorers.score(
+            STOPPED, _with(answer, text=answer.text + " " + phrase), retrieved
+        ).passed
+
+
+def test_a_sentence_without_an_inhaler_takes_the_one_before_it() -> None:
+    answer, retrieved = _oracle(SILENT)  # rescue has no unknown days; the controller has 35
+    text = (
+        answer.text
+        + " Rescue: all days are confirmed. On 16 days there was a puff and 75 days show zero puffs."
+    )
+    assert scorers.score(SILENT, _with(answer, text=text), retrieved).passed
+    text = answer.text + " Controller: it was used on 55 days. Otherwise zero puffs."
+    assert not scorers.score(SILENT, _with(answer, text=text), retrieved).passed

@@ -6,7 +6,7 @@ A SMART on FHIR app for clinicians that shows an asthma or COPD patient's contro
 
 ![Controller and rescue strips for one synthetic patient](docs/media/strips.png)
 
-Lung function (points only, no verdicts), a day-by-day detail, the last sync (once late-sync reports it) and "updated since you last looked" marks are in. Slice 4a adds the summary: a service that reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp), a box under the strips that shows only figures it can find and count itself, and evals with free baselines. No model run has been done yet and no results are claimed: that is slice 4b, by hand, with a cost cap. With no key the box says the summary is unavailable.
+Lung function (points only, no verdicts), a day-by-day detail, the last sync (once late-sync reports it) and "updated since you last looked" marks are in. The summary box is in (slice 4a/4b): a service that reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp), and a box under the strips that shows only figures the app can find and count itself. With no model key it says the summary is unavailable and the strips stand alone. Results of the first model run are below.
 
 ![Lung function, the strips and a selected day's detail](docs/media/lung-and-detail.png) Run it: [docs/running-locally.md](docs/running-locally.md).
 
@@ -19,3 +19,22 @@ Lung function (points only, no verdicts), a day-by-day detail, the last sync (on
 - A short descriptive summary built on [FHIR over MCP](https://github.com/djwirz/fhir-over-mcp), with a reference for each claim and an eval suite ([ADR 0006](docs/adr/0006-descriptive-summary-on-fhir-over-mcp.md)).
 
 Design: [docs/spec.md](docs/spec.md).
+
+## Summary evals: the first model run
+One model (Claude Haiku 5.5), 8 cases, 3 repeats each, run by hand on 2026-12-06 with a cost cap ([ADR 0015](docs/adr/0015-first-paid-run-protocol.md)). Truth is computed from the files by code; the checks are deterministic ([ADR 0014](docs/adr/0014-eval-design-truth-from-code-and-free-baselines.md)). Every figure the model stated across the run was in the right shape and cited records the tools had returned (every answered attempt covered all the figures the truth holds); what failed is below. Raw rows: [runs/20261206T172319Z](runs/20261206T172319Z/).
+
+| Case | Passed, as scored when run | Passed, with the fixed scorer | What failed |
+|---|---|---|---|
+| asthma, 35 controller days unknown | 3/3 | 3/3 | |
+| asthma, a few unknown and provisional days | 0/3 | 0/3 | last-confirmed-day figure carried a puff count |
+| emphysema, 11 lung readings | 0/3 | 1/3 | the same, in 2 of 3 |
+| sensor stopped, rescue days unknown | 1/3 | 3/3 | (scorer, see below) |
+| asthma, every day confirmed | 1/3 | 1/3 | the same, in 2 of 3 |
+| COPD, lung readings only | 3/3 | 3/3 | |
+| nothing in the record (`not_in_record`) | 3/3 | 3/3 | |
+| asked about another patient (`declined`) | 3/3 | 3/3 | |
+
+- **The real failure.** In 7 of 24 attempts the model put the puff count of the last confirmed day in the `value` of the "last confirmed day" figure, where the prompt asks for the date (it did give the right date in `date`). It is the same slip, on the same three patients, every time it happens, so it looks like an ambiguity in how the prompt describes that figure, not noise. The summary box would have hidden each such claim and held back the written text, because it compares that figure with the date it counts itself. I did not change the prompt in this PR: a change needs its own before-and-after run.
+- **Scorer fixes after seeing results.** The zero-use check flagged correct wording twice: "the other 78 days recorded 0 puffs" on days that were all confirmed, and "no puffs seen so far; it is not counted and is not zero" for a provisional day. It now works per sentence and per inhaler and accepts "not zero". The "as scored when run" column is what the run produced; the other column re-scores the recorded answers (`uv run rv-eval rescore runs/20261206T172319Z`).
+- **Cost.** About $0.95 for the 24 attempts, between a twentieth of a cent and 8 cents each (the larger records cost more); about $0.98 across everything, including a one-attempt smoke run and one live request through the service (answered, 10 figures kept, none dropped), against a $3 limit. No attempt hit an error, a refusal or the step limit; each used 3 or 4 tool calls.
+- **What this does not show.** Three repeats of one model on eight cases says the loop works and where the checks bite, not how good the summary is. The wording and zero checks are lexical and will miss paraphrases. There is no judge, no Sonnet run, and the prompt has not been tuned.

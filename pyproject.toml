@@ -22,9 +22,7 @@ dev = ["pytest", "pytest-asyncio", "ruff", "mypy"]
 
 [tool.uv.sources]
 synthetic-cohort = { git = "https://github.com/djwirz/synthetic-cohort", tag = "v0.2.0" }
-# Pinned to the commit of fhir-over-mcp PR #19 (v0.2.0: late-sync Observation fields) until that
-# is merged and tagged; then switch to the tag (ADR 0013).
-fhir-over-mcp = { git = "https://github.com/djwirz/fhir-over-mcp", rev = "c21c0e12aeb3f2b99085a8248815ec0a58f8b1ea" }
+fhir-over-mcp = { git = "https://github.com/djwirz/fhir-over-mcp", tag = "v0.2.0" }
 
 [build-system]
 requires = ["hatchling"]
