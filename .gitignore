@@ -13,3 +13,4 @@ __pycache__/
 coverage/
 test-results/
 playwright-report/
+runs/*/trajectories/

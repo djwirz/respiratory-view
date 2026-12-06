@@ -83,10 +83,35 @@ def _language(answer: Answer, case: Case) -> list[str]:
         failures.append(f"descriptive: forecast, risk or advice wording {forbidden}")
     if any(n > 0 for n in t.unknown_days.values()) and not SAYS_UNKNOWN.search(text):
         failures.append("silence: unknown days exist but the text does not say so")
-    zero_is_real = (
-        any(f.measure == "rescue-puffs-confirmed" and f.value == "0" for f in t.facts.values())
-        and t.unknown_days.get("rescue", 0) == 0
-    )
-    if SAYS_ZERO.search(text) and not zero_is_real:
-        failures.append("silence: reads as zero use, but the days behind it are not all confirmed")
+    failures += _zero_use(text, t)
     return failures
+
+
+_SENTENCES = re.compile(r"(?<=[.!?])\s+")
+# Wordings that say a day is NOT zero, or describe a provisional day correctly ("no puffs seen so
+# far" is what a provisional day with no value means), are not zero-use claims.
+_NOT_ZERO = re.compile(
+    r"\b(?:not|never|isn't|is not|aren't|are not)\s+(?:be\s+)?(?:counted\s+as\s+|called\s+|read\s+as\s+)?"
+    r"(?:zero|none|no use|no puffs)(?:\s+or\s+(?:zero|none|no use|no puffs))?\b"
+    r"|\bno puffs (?:seen|have been seen|were seen)(?:\s+so far|\s+yet)?\b"
+    r"|\bzero or no use\b",
+    re.IGNORECASE,
+)
+
+
+def _zero_use(text: str, t: truth.Truth) -> list[str]:
+    """A sentence that reads as zero use is wrong when it is about an inhaler that has unknown
+    days, unless the sentence says it is about confirmed days. A zero on days that are all
+    confirmed is a real count (invariant 1). A sentence that names no inhaler is taken to be
+    about the one the sentence before it named."""
+    roles: list[str] = list(truth.ROLES)
+    for sentence in _SENTENCES.split(text):
+        named = [r for r in truth.ROLES if re.search(rf"\b{r}\b", sentence, re.IGNORECASE)]
+        if named:
+            roles = named
+        cleaned = _NOT_ZERO.sub("", sentence)
+        if not SAYS_ZERO.search(cleaned) or re.search(r"\bconfirmed\b", cleaned, re.IGNORECASE):
+            continue
+        if any(t.unknown_days.get(r, 0) > 0 for r in roles):
+            return [f"silence: reads as zero use where days are unknown: {sentence.strip()[:80]!r}"]
+    return []
