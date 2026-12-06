@@ -1,0 +1,19 @@
+{
+ "run_id": "20261206T175328Z",
+ "model": "claude-haiku-5-5",
+ "reps": 3,
+ "cases": [
+  "summary-714e0bac",
+  "summary-6fb2a51e",
+  "summary-7838a42f",
+  "summary-41b93c2f",
+  "summary-abf523c9",
+  "summary-1b8464be",
+  "absent-339b80d0",
+  "other-patient"
+ ],
+ "cap_usd": 1.0,
+ "spent_usd": 0.955074,
+ "cut_short": "before summary-1b8464be rep 2: no room under the cap",
+ "attempts": 21
+}
