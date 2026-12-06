@@ -34,3 +34,25 @@ def test_shared_bundles_load_first(tmp_path: Path) -> None:
         (tmp_path / name).write_text("{}")
     names = [f.name for f in load_order(tmp_path)]
     assert names[-1] == "a-patient.json"
+
+
+def test_adherence_loader_refuses_non_local_hosts() -> None:
+    from respiratory_view_tools.load import load_adherence
+
+    with pytest.raises(LoadError):
+        load_adherence("https://hapi.fhir.org/baseR4")
+
+
+def test_the_fixture_bundles_are_put_transactions_with_devices_first() -> None:
+    import json
+
+    from respiratory_view_tools.load import FIXTURES
+
+    files = sorted(FIXTURES.glob("adherence-*.json"))
+    assert len(files) == 5
+    for path in files:
+        bundle = json.loads(path.read_text())
+        methods = {e["request"]["method"] for e in bundle["entry"]}
+        kinds = [e["resource"]["resourceType"] for e in bundle["entry"]]
+        assert bundle["type"] == "transaction" and methods == {"PUT"}
+        assert kinds[0] == "Device" and kinds.index("Observation") > kinds.index("Device")

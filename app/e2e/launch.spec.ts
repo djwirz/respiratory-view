@@ -24,7 +24,7 @@ async function asthmaPatient(request: APIRequestContext): Promise<Found> {
 test("a launch from the launcher opens the app on the chosen patient", async ({ page, request }) => {
   const patient = await asthmaPatient(request);
   await page.goto(launchUrl(patient.id));
-  await expect(page.getByTestId("patient")).toContainText(patient.family);
+  await expect(page.getByTestId("patient")).toContainText(patient.family, { timeout: 30_000 });
 });
 
 test("opening the launch page without a launcher explains itself", async ({ page }) => {

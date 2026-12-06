@@ -1,0 +1,91 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1c2430;
+  --muted: #5a6574;
+  --line: #8793a4;
+  --controller: 29, 98, 190;
+  --rescue: 190, 82, 20;
+  --tint: rgba(90, 101, 116, 0.35);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161c;
+    --fg: #e6eaf0;
+    --muted: #a0abba;
+    --line: #6f7b8c;
+    --controller: 108, 166, 245;
+    --rescue: 240, 150, 90;
+    --tint: rgba(160, 171, 186, 0.4);
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+main {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.1rem; margin: 1.25rem 0 0.25rem; }
+.patient { color: var(--muted); margin: 0; }
+.through, .notice, .detail { color: var(--muted); font-size: 0.9rem; margin: 0.15rem 0 0.5rem; }
+.detail { min-height: 2.6em; color: var(--fg); }
+
+.strip { display: flex; gap: 0.4rem; overflow-x: auto; }
+.weekdays { display: grid; grid-template-rows: repeat(7, 2rem); gap: 3px; font-size: 0.7rem; color: var(--muted); align-items: center; }
+.weeks { display: grid; grid-template-rows: repeat(7, 2rem); grid-auto-columns: 2.4rem; gap: 3px; }
+
+.cell {
+  box-sizing: border-box;
+  height: 2rem;
+  min-width: 2.4rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--fg);
+  background: var(--bg);
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cell:focus-visible { outline: 3px solid var(--fg); outline-offset: 1px; }
+.cell[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fg); }
+
+/* Confirmed: a solid border and a shaded fill. Shade is extra; the number and the border say it. */
+.cell.confirmed { border: 2px solid var(--line); }
+.strip[aria-label^="controller"] .cell.confirmed[data-level="1"], .legend .cell.confirmed { background: rgba(var(--controller), 0.45); }
+.strip[aria-label^="controller"] .cell.confirmed[data-level="2"] { background: rgba(var(--controller), 0.45); }
+.strip[aria-label^="controller"] .cell.confirmed[data-level="3"] { background: rgba(var(--controller), 0.65); }
+.strip[aria-label^="controller"] .cell.confirmed[data-level="4"] { background: rgba(var(--controller), 0.85); color: var(--bg); }
+.strip[aria-label^="rescue"] .cell.confirmed[data-level="1"] { background: rgba(var(--rescue), 0.25); }
+.strip[aria-label^="rescue"] .cell.confirmed[data-level="2"] { background: rgba(var(--rescue), 0.45); }
+.strip[aria-label^="rescue"] .cell.confirmed[data-level="3"] { background: rgba(var(--rescue), 0.65); }
+.strip[aria-label^="rescue"] .cell.confirmed[data-level="4"] { background: rgba(var(--rescue), 0.85); color: var(--bg); }
+.cell.changed { border-style: double; border-width: 4px; }
+
+/* Provisional: dashed border and diagonal hatching, with "at least". */
+.cell.provisional {
+  border: 2px dashed var(--line);
+  background: repeating-linear-gradient(45deg, var(--tint) 0 3px, transparent 3px 7px);
+}
+
+/* Not known: dotted border and a dot pattern, with a question mark. Never an empty or zero cell. */
+.cell.unknown {
+  border: 2px dotted var(--line);
+  background: radial-gradient(var(--tint) 1px, transparent 1.5px) 0 0 / 6px 6px;
+  color: var(--muted);
+}
+
+.legend { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.4rem; font-size: 0.9rem; }
+.legend li { display: flex; align-items: center; gap: 0.6rem; }
+.legend .cell { cursor: default; flex: none; }
+
+table { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 0.2rem 0.6rem; text-align: left; }
