@@ -48,7 +48,7 @@ It shows a real SMART on FHIR launch and scoped access, an honest data visual, a
  Respiratory view (browser, TypeScript + React + fhirclient.js)
    reads Patient, MedicationRequest, Device, Observation  ──────────▶ (through the launcher's FHIR URL)
    draws strips, lung function
-        │ "summarise" (patient id, the launch token's patient only)
+        │ "summarise" (the launch token only; the service asks the launcher whose it is)
         ▼
  Summary service (Python, FastAPI)
    Claude API + fhir-over-mcp tools (read-only, patient-bound)
@@ -113,11 +113,11 @@ Below the strips, a short descriptive paragraph: what the record shows, which da
 ## 8. Interfaces
 - Launch: `/launch` with `iss` and `launch` (EHR launch), then `/` after the redirect.
 - Scopes: `launch patient/Patient.read patient/MedicationRequest.read patient/Observation.read patient/Device.read` (and `openid fhirUser` if a user name is shown). To be confirmed in slice 1: the launcher accepts any scope; a real EHR would not.
-- Summary service: `POST /summary` with the launched patient reference; returns status, text, claims with refs.
-- CLI: `fixture generate`, `eval cases`, `eval oracle`, `eval null`, `eval run --max-cost` (spends money).
+- Summary service: `POST /summary` with the launch's bearer token and no body (ADR 0013). It asks the launcher's introspection endpoint which patient the token is for and binds to that patient. Returns status (`answered`, `not_in_record`, `declined`, `unavailable`, `failed`), text and claims with refs.
+- CLI: `rv-eval` runs the oracle and null baselines over the cases (free). A paid model run is by hand, in slice 4b, with a cost cap (ADR 0014).
 
 ## 9. Stack
-TypeScript, React, Vite, fhirclient.js, Vitest, Playwright; a small charting layer chosen in slice 2 (hand-drawn SVG is likely). Python 3.12 with uv, FastAPI, the Anthropic SDK and fhir-over-mcp pinned to a tag for the summary service and evals. Docker Compose: smart-launcher-v2, HAPI, the app, the summary service. Library versions are from memory: verify them in slice 1.
+TypeScript, React, Vite, fhirclient.js, Vitest, Playwright; a small charting layer chosen in slice 2 (hand-drawn SVG is likely). Python 3.12 with uv, FastAPI, the Anthropic SDK and fhir-over-mcp pinned to a tag (until its v0.2.0 is tagged, to the commit of its PR #19) for the summary service and evals. Docker Compose: smart-launcher-v2, HAPI, the app, the summary service. Library versions are from memory: verify them in slice 1.
 
 ## 10. Observability
 Structured logs from the summary service with a request id; an OpenTelemetry trace per summary (model call, tool calls, FHIR requests) to the same Grafana Cloud pattern as fhir-over-mcp, only where an endpoint is set; counters for launches, summaries by outcome and checks failed. Locally, the logs suffice.
@@ -134,7 +134,7 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 1. **Stack and launch:** Compose with HAPI loaded with the cohort and the launcher in front; a bare app that launches and shows the patient's name; settle the scopes; check library versions; CI.
 2. **Strips on late-sync's real export:** a pinned snapshot of five patients, loaded into HAPI (ADR 0009); controller and rescue strips with three states and "last confirmed day" (ADR 0010); mapping tests against the snapshot.
 3. **Lung function, detail and updates:** FEV1/FVC points (ADR 0011), a day's detail with arrow-key navigation, the last sync reading with a "not reported" fallback and "updated since you last looked" marks (ADR 0012), accessibility checks. Showing real late data landing waits for late-sync's as-of export.
-4. **Summary service and evals:** the service on fhir-over-mcp, the case set, the checks, oracle and null, then a first paid run by hand.
+4. **Summary service and evals:** in two parts. **4a** (no money): the service on fhir-over-mcp (ADR 0013), the case set, the deterministic checks, oracle, null and a scripted reader (ADR 0014), the summary box in the app. **4b:** a first paid run by hand, Haiku first, with a cost cap.
 5. **Real late-sync output:** replace the fixture when late-sync's FHIR export exists; adjust the contract.
 6. **Observability and README:** metrics, traces, one-command demo, the case study's screenshots.
 
@@ -152,7 +152,7 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 | 1 | How does late-sync export each sensor's last sync time? | Not exported (checked 2026-12-06). Slice 2 shows "last confirmed day"; a `Device` extension is a request to late-sync | open |
 | 2 | Does the launcher's patient picker need to be a custom list of ids for the cohort? | **Settled in slice 1:** no. A launch code carrying the patient id works, and the launcher's own page picks from HAPI. Use encounter `NONE` ([running locally](running-locally.md)) | slice 1 |
 | 3 | Which scopes does a real EHR need that the launcher doesn't enforce? | **Partly settled in slice 1:** granular `patient/<Type>.read` scopes work through the launcher, though its smart-configuration lists only `patient/*.*`; a real EHR's supported scopes are not checked and not built | slice 1 |
-| 4 | Is the summary service Python (reusing fhir-over-mcp) or a TypeScript service? | Python | slice 4 |
+| 4 | Is the summary service Python (reusing fhir-over-mcp) or a TypeScript service? | **Settled in slice 4a:** Python, on fhir-over-mcp's agent (ADR 0013) | slice 4 |
 | 5 | Does the cohort hold FEV1 as well as FEV1/FVC? | **Settled in slice 3:** FEV1/FVC (a percentage) only, at clinic visits, and not for every patient (ADR 0011) | slice 3 |
 | 6 | Hand-drawn SVG or a chart library for the strips? | **Settled in slice 2:** neither. A grid of buttons with CSS patterns (ADR 0010) | slice 2 |
 | 7 | HAPI's patient ids with late-sync's output (late-sync §12 Q5) | **Settled in slice 2:** the loader keeps the cohort's ids, as late-sync's ADR 0011 does, and its Observations refer to them | slice 2 |

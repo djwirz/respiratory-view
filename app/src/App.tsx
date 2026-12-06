@@ -9,6 +9,7 @@ import { LungTimeline } from "./LungTimeline";
 import { FEV1_FVC_CODE, type LungReading, toReadings } from "./lung";
 import { type HumanName, displayName } from "./patient";
 import { Legend, Strip } from "./Strip";
+import { Summary } from "./Summary";
 
 interface PatientView {
   id: string;
@@ -119,6 +120,7 @@ export function App() {
               <Section title="Rescue inhaler" figure={sayRescue(rescueFigure(rescue))} days={rescue} role="rescue" selected={selected} changed={changed} onSelect={setSelected} sync={syncs?.rescue ?? { at: null }} end={last} />
               <Legend />
               <DayDetail date={selected} days={view.days} changed={changed} />
+              <Summary days={view.days} readings={view.readings} onSelect={setSelected} />
               <DataTable controller={controller} rescue={rescue} />
             </>
           )}

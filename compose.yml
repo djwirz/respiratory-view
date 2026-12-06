@@ -25,3 +25,22 @@ services:
     build: ./app
     ports:
       - "127.0.0.1:4000:80"
+
+  summary:
+    # The summary service (ADR 0013). With no ANTHROPIC_API_KEY it answers "unavailable".
+    # Put a key in your shell or an untracked `.env` file; it is never baked into the image.
+    build:
+      context: .
+      dockerfile: services/summary/Dockerfile
+    ports:
+      - "127.0.0.1:8092:8000"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SUMMARY_MODEL: ${SUMMARY_MODEL:-claude-haiku-5-5}
+      SUMMARY_COST_CAP_USD: ${SUMMARY_COST_CAP_USD:-0.25}
+      FHIR_BASE_URL: http://hapi:8080/fhir
+      LAUNCHER_INTROSPECT_URL: http://launcher/v/r4/auth/introspect
+      APP_ORIGIN: http://localhost:4000
+    depends_on:
+      - hapi
+      - launcher
