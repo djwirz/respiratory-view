@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, type KeyboardEvent, useRef } from "react";
 import { type Day, type Role, describe } from "./adherence";
 import { type Cell, layout } from "./grid";
 
@@ -28,18 +28,43 @@ function mark(day: Day): string {
 interface Props {
   role: Role;
   days: Day[];
-  selected: string | null;
+  selected: string | null; // a date
+  changed: Set<string>;
   onSelect: (date: string) => void;
 }
 
-export function Strip({ role, days, selected, onSelect }: Props) {
+function shift(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export function Strip({ role, days, selected, changed, onSelect }: Props) {
+  const container = useRef<HTMLDivElement>(null);
   const grid = layout(days);
   if (!grid) return null;
   const roleDays = days.filter((d) => d.role === role);
   const byDate = new Map(roleDays.map((d) => [d.date, d]));
   const cells: Cell[] = grid.cells.map((c) => ({ ...c, day: byDate.get(c.date) ?? null }));
+  const lastDate = grid.cells[grid.cells.length - 1]?.date ?? grid.firstDate;
+  // One tab stop for the grid; arrows move within it (columns are weeks, rows are weekdays).
+  const tabStop = selected && selected >= grid.firstDate && selected <= lastDate ? selected : grid.firstDate;
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const current = (e.target as HTMLElement).dataset.date;
+    if (!current) return;
+    const step: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+    let next: string | null = null;
+    if (e.key in step) next = shift(current, step[e.key] as number);
+    else if (e.key === "Home") next = grid?.firstDate ?? null;
+    else if (e.key === "End") next = lastDate;
+    if (!next || next < (grid?.firstDate ?? "") || next > lastDate) return;
+    e.preventDefault();
+    container.current?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)?.focus();
+    onSelect(next);
+  }
   return (
-    <div className="strip" role="group" aria-label={`${role} inhaler, day by day`}>
+    <div className="strip" role="group" aria-label={`${role} inhaler, day by day`} ref={container} onKeyDown={onKeyDown}>
       <div className="weekdays" aria-hidden="true">
         {WEEKDAYS.map((w) => (
           <span key={w}>{w}</span>
@@ -67,14 +92,15 @@ export function Strip({ role, days, selected, onSelect }: Props) {
             <button
               key={c.date}
               type="button"
-              className={`cell ${day.state}${day.changed ? " changed" : ""}`}
+              className={`cell ${day.state}${day.changed ? " changed" : ""}${changed.has(`${role}|${c.date}`) ? " updated" : ""}`}
               data-state={day.state}
               data-level={level(day)}
               data-date={c.date}
               style={style}
-              aria-label={describe(day)}
-              aria-pressed={selected === `${role}|${c.date}`}
-              onClick={() => onSelect(`${role}|${c.date}`)}
+              aria-label={`${describe(day)}${changed.has(`${role}|${c.date}`) ? " Updated since you last looked." : ""}`}
+              aria-pressed={selected === c.date}
+              tabIndex={c.date === tabStop ? 0 : -1}
+              onClick={() => onSelect(c.date)}
             >
               {mark(day)}
             </button>

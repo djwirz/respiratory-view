@@ -13,7 +13,7 @@ uv run load-cohort
 uv run load-adherence
 ```
 
-`load-adherence` puts five patients' late-sync output ([fixtures/late-sync-seed-1](../fixtures/late-sync-seed-1/PROVENANCE.md)) beside the cohort. Launch one of them to see the strips, for example patient `714e0bac-10f3-1a43-8fd2-85ac47fb34f7`.
+`load-adherence` puts five patients' late-sync output ([fixtures/late-sync-seed-1](../fixtures/late-sync-seed-1/PROVENANCE.md)) beside the cohort. Launch one of them to see the strips: `714e0bac-10f3-1a43-8fd2-85ac47fb34f7` shows all three day states and no lung readings; `7838a42f-5677-d482-c27f-3ea705ad3541` has 11 lung readings.
 
 | Part | Address |
 |---|---|

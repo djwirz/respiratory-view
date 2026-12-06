@@ -89,3 +89,26 @@ h2 { font-size: 1.1rem; margin: 1.25rem 0 0.25rem; }
 
 table { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
 th, td { border-bottom: 1px solid var(--line); padding: 0.2rem 0.6rem; text-align: left; }
+
+/* Updated since you last looked: a corner dot and a heavier outline, besides the aria text. */
+.cell.updated { position: relative; box-shadow: 0 0 0 2px var(--fg); }
+.cell.updated::after { content: ""; position: absolute; top: 1px; right: 1px; width: 6px; height: 6px; border-radius: 50%; background: var(--fg); }
+
+.refresh { font: inherit; font-size: 0.85rem; margin-left: 0.5rem; padding: 0.1rem 0.6rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.refresh:focus-visible { outline: 3px solid var(--fg); outline-offset: 1px; }
+
+.day-detail { border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.8rem; margin: 0.5rem 0; }
+.day-detail h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+.day-detail p { margin: 0.25rem 0; font-size: 0.9rem; }
+
+/* Lung function: points on a time axis, a band for the adherence period, no line between them. */
+.lung { display: flex; gap: 0.5rem; margin: 0.5rem 0 1.5rem; }
+.lung-y { position: relative; width: 2.6rem; height: 9rem; font-size: 0.7rem; color: var(--muted); }
+.lung-y span { position: absolute; right: 0; transform: translateY(50%); }
+.lung-plot { position: relative; flex: 1; height: 9rem; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lung-band { position: absolute; top: 0; bottom: 0; background: var(--tint); border-left: 1px dashed var(--line); }
+.lung-point { position: absolute; width: 0.9rem; height: 0.9rem; margin: 0 0 -0.45rem -0.45rem; padding: 0; border-radius: 50%; border: 2px solid var(--fg); background: rgba(var(--controller), 0.8); cursor: pointer; }
+.lung-point[aria-pressed="true"] { background: var(--fg); }
+.lung-point:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+.lung-x { position: absolute; left: 0; right: 0; top: 100%; height: 1.2rem; font-size: 0.7rem; color: var(--muted); }
+.lung-x span { position: absolute; transform: translateX(-50%); padding-top: 0.2rem; }
