@@ -1,6 +1,6 @@
 # ADR-0005: Build against a fixture of late-sync's output shape
 
-- Status: accepted
+- Status: superseded by ADR-0009
 - Date: 2026-12-05
 
 ## Context

@@ -7,6 +7,7 @@ dependencies = ["httpx", "synthetic-cohort"]
 
 [project.scripts]
 load-cohort = "respiratory_view_tools.load:main"
+load-adherence = "respiratory_view_tools.load:main_adherence"
 
 [dependency-groups]
 dev = ["pytest", "ruff", "mypy"]

@@ -65,6 +65,7 @@ jobs:
           exit 1
       - run: uv sync
       - run: uv run load-cohort
+      - run: uv run load-adherence
       - run: npm ci
         working-directory: app
       - run: npx playwright install --with-deps chromium

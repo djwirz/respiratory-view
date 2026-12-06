@@ -3,7 +3,7 @@
 A clinician-facing SMART on FHIR app that shows asthma and COPD patients' controller and rescue inhaler use and lung-function readings, says how much of that data has actually arrived, and offers a short descriptive summary built on FHIR over MCP and measured by evals. Data: `synthetic-cohort`, and `late-sync`'s output (a fixture until that exists). Use they/them for Dan.
 
 ## Status
-Building. PR #1 (spec, artifact spec, ADRs 0001–0008) is merged. Slice 1 (stack and launch) is in progress: Compose with HAPI and the launcher, a bare app that launches and shows the patient, CI. How to run it: `docs/running-locally.md`. Next is slice 2 (spec §12).
+Building. PR #1 (spec, artifact spec, ADRs 0001–0008) is merged. Slice 1 (stack and launch) is merged. Slice 2 (strips on a pinned snapshot of late-sync's real export, ADR 0009 and 0010) is in progress. How to run it: `docs/running-locally.md`. Next is slice 3 (lung function and detail).
 
 ## How we work
 - Pull requests only. Never push to `main`. Merged PRs are the project's record.
