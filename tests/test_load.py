@@ -7,7 +7,7 @@ from respiratory_view_tools.load import LoadError, keep_ids, load_order, require
 def test_refuses_non_local_hosts() -> None:
     with pytest.raises(LoadError):
         require_local("https://hapi.fhir.org/baseR4")
-    assert require_local("http://localhost:8082/fhir/") == "http://localhost:8080/fhir"
+    assert require_local("http://localhost:8082/fhir/") == "http://localhost:8082/fhir"
 
 
 def test_keep_ids_rewrites_only_unconditional_creates() -> None:
