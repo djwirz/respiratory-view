@@ -59,3 +59,22 @@ One line of the prompt changed: the "last confirmed day" figure now says its `va
 - **What changed and what it supports.** The 7 failures of the first run did not recur in 15 attempts on the five adherence patients. One reworded line and one model is a small sample: it supports "the ambiguity was the cause" for this figure, not a general claim, and the cases were the ones the failure was found on. One answered attempt stated 10 of 11 figures (coverage is reported, not required).
 - **Total spent on model calls for this slice:** about $1.94, over two runs, a smoke run and one live request.
 
+
+### On the re-pinned data
+Same prompt, model and (fixed) scorer, on the data re-pinned in ADR 0016 (late-sync `10389c6`), cap $1.00. Raw rows: [runs/20261207T010100Z](runs/20261207T010100Z/). The run stopped early at the cap: 21 of 24 attempts, $0.93 spent. 14 of 21 passed.
+
+| Case | Passed |
+|---|---|
+| asthma, 35 controller days unknown | 3/3 |
+| asthma, a few unknown and provisional days | 1/3 |
+| emphysema, 11 lung readings | 0/3 |
+| sensor stopped, rescue days unknown | 2/3 |
+| asthma, every day confirmed | 2/3 |
+| COPD, lung readings only | 2/2 |
+| nothing in the record | 2/2 |
+| asked about another patient | 2/2 |
+
+- **The fix did not fully hold.** In 5 failures the "last confirmed day" figure again carried a small number instead of the date. The reword helped on the old data and is not enough on this data.
+- **New in this data:** the emphysema patient's answers mixed up the provisional and unknown controller day counts (2 and 1, the other way round) in 2 of 3 attempts, and one failure was the forbidden-wording check firing on "treated". I have not read that sentence in context, so I do not know whether it is a real slip or a scorer false positive.
+- **Not changed after seeing this.** No prompt or scorer edit was made. Three repeats of one model is a small sample: it says the loop still bites, not why.
+- **Spent:** $0.93 on this run, on top of about $1.94 earlier.
