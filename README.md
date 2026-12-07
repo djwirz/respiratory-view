@@ -40,3 +40,22 @@ One model (Claude Haiku 5.5), 8 cases, 3 repeats each, run by hand on 2026-12-06
 - **Scorer fixes after seeing results.** The zero-use check flagged correct wording twice: "the other 78 days recorded 0 puffs" on days that were all confirmed, and "no puffs seen so far; it is not counted and is not zero" for a provisional day. It now works per sentence and per inhaler and accepts "not zero". The "as scored when run" column is what the run produced; the other column re-scores the recorded answers (`uv run rv-eval rescore runs/20261206T172319Z`).
 - **Cost.** About $0.95 for the 24 attempts, between a twentieth of a cent and 8 cents each (the larger records cost more); about $0.98 across everything, including a one-attempt smoke run and one live request through the service (answered, 10 figures kept, none dropped), against a $3 limit. No attempt hit an error, a refusal or the step limit; each used 3 or 4 tool calls.
 - **What this does not show.** Three repeats of one model on eight cases says the loop works and where the checks bite, not how good the summary is. The wording and zero checks are lexical and will miss paraphrases. There is no judge, no Sonnet run, and the prompt has not been tuned.
+
+### After rewording the prompt
+One line of the prompt changed: the "last confirmed day" figure now says its `value` is the date, "never a puff count", with `date` the same and `unit` null. Same model, same cases, same (fixed) scorer, cap $1.00. Raw rows: [runs/20261206T175328Z](runs/20261206T175328Z/).
+
+| Case | Before (re-scored) | After |
+|---|---|---|
+| asthma, 35 controller days unknown | 3/3 | 3/3 |
+| asthma, a few unknown and provisional days | 0/3 | 3/3 |
+| emphysema, 11 lung readings | 1/3 | 3/3 |
+| sensor stopped, rescue days unknown | 3/3 | 3/3 |
+| asthma, every day confirmed | 1/3 | 3/3 |
+| COPD, lung readings only | 3/3 | 2/2 |
+| nothing in the record | 3/3 | 2/2 |
+| asked about another patient | 3/3 | 2/2 |
+
+- **The run stopped early, by design.** The cap would have been passed by the next attempt, so it stopped before the third repeat of the last three (cheap) cases: 21 of 24 attempts, $0.96 spent. Those three cases are shown as 2/2, not 3/3.
+- **What changed and what it supports.** The 7 failures of the first run did not recur in 15 attempts on the five adherence patients. One reworded line and one model is a small sample: it supports "the ambiguity was the cause" for this figure, not a general claim, and the cases were the ones the failure was found on. One answered attempt stated 10 of 11 figures (coverage is reported, not required).
+- **Total spent on model calls for this slice:** about $1.94, over two runs, a smoke run and one live request.
+

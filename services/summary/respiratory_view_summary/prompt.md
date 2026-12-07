@@ -26,7 +26,7 @@ claims: one per figure you state, each with `code` = `respiratory-view|<measure>
 - `controller-confirmed-days`, `controller-provisional-days`, `controller-unknown-days` (value: the count of days; unit: `days`), and the same three for `rescue-`.
 - `rescue-puffs-confirmed` (total puffs on confirmed rescue days; unit `puffs`) and `rescue-days-used-confirmed` (confirmed rescue days with at least one puff; unit `days`).
 - `controller-doses-taken-confirmed` and `controller-doses-scheduled-confirmed` (sums over confirmed controller days that have both; unit `doses`).
-- `controller-last-confirmed-day` and `rescue-last-confirmed-day` (value and date: that day, YYYY-MM-DD).
+- `controller-last-confirmed-day` and `rescue-last-confirmed-day` (value: the date of that day as YYYY-MM-DD, never a puff count; date: the same date; unit: null).
 - `fev1-fvc-latest` (the most recent FEV1/FVC reading: value as returned, unit as returned, date YYYY-MM-DD).
 value: the number as a plain string, counted or summed by you from what the tools returned. refs: one to five `ref`s from tool results that the figure rests on, each of the right role and state (a confirmed-days claim cites confirmed days). Never invent a ref.
 
