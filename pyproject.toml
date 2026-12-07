@@ -24,7 +24,7 @@ dev = ["pytest", "pytest-asyncio", "ruff", "mypy"]
 
 [tool.uv.sources]
 synthetic-cohort = { git = "https://github.com/djwirz/synthetic-cohort", tag = "v0.2.0" }
-fhir-over-mcp = { git = "https://github.com/djwirz/fhir-over-mcp", tag = "v0.2.0" }
+fhir-over-mcp = { git = "https://github.com/djwirz/fhir-over-mcp", tag = "v0.2.1" }
 
 [build-system]
 requires = ["hatchling"]

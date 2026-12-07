@@ -37,7 +37,7 @@ Built with Claude Code, one slice per pull request, planned first and reviewed b
 - **A live model call by accident:** starting Compose with a key in `.env` made the "no key" end-to-end test hit the real API once (cents, under the per-request cap). Tests now run with the key emptied.
 - **Wrong in a commit message:** one said "5 of 15" where the figure was 8 of 15. The amend was not allowed, so the pull request body and README carry the right number.
 - **Small bugs found by running it,** not by reading it: a log buffer type that the MCP library rejected, a stop-iteration inside a coroutine, a filename case clash, and a stale container image that hid a code change until I rebuilt it.
-- **An upstream bug found and not fixed here:** fhir-over-mcp's `serve` takes a config file in a way that did not work from this service. This service starts its server in code instead ([ADR 0013](docs/adr/0013-summary-service-token-binding-and-stdio-mcp.md)).
+- **An upstream bug, found here and fixed upstream:** fhir-over-mcp v0.2.0's `serve` could not start from an installed package (its default config was outside the package). v0.2.1 ships it inside, and this service now runs `serve` directly instead of the small entry point it carried ([ADR 0013](docs/adr/0013-summary-service-token-binding-and-stdio-mcp.md) records the original workaround).
 
 ## Summary evals: the first model run
 *These results were made on the earlier snapshot (late-sync `1c32116`). The data has since been re-pinned (ADR 0016): controller days can now be zero or below schedule. The runs have not been repeated on it.*
