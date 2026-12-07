@@ -283,8 +283,8 @@ wheels = [
 
 [[package]]
 name = "fhir-over-mcp"
-version = "0.2.0"
-source = { git = "https://github.com/djwirz/fhir-over-mcp?tag=v0.2.0#a20a2a6ba841b7b5aea990f3a7977e9109ea6c36" }
+version = "0.2.1"
+source = { git = "https://github.com/djwirz/fhir-over-mcp?tag=v0.2.1#c457fd0a58ff9a70ff7ef1fe5359e3f2ca086f05" }
 dependencies = [
     { name = "httpx" },
     { name = "mcp" },
@@ -884,7 +884,7 @@ dev = [
 requires-dist = [
     { name = "anthropic", specifier = ">=2.14.0" },
     { name = "fastapi", specifier = ">=0.115" },
-    { name = "fhir-over-mcp", git = "https://github.com/djwirz/fhir-over-mcp?tag=v0.2.0" },
+    { name = "fhir-over-mcp", git = "https://github.com/djwirz/fhir-over-mcp?tag=v0.2.1" },
     { name = "httpx" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.38" },
     { name = "opentelemetry-sdk", specifier = ">=1.38" },
