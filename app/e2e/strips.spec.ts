@@ -47,7 +47,8 @@ test("every day can be reached by keyboard and explained", async ({ page }) => {
   const cell = page.locator('.strip .cell[data-state="provisional"]').first();
   await cell.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("detail")).toContainText("at least");
+  // In the current export this patient's one provisional controller day carries no count yet.
+  await expect(page.getByTestId("detail")).toContainText("no puffs seen so far");
   await expect(page.getByTestId("detail")).toContainText("may still change");
 });
 

@@ -56,3 +56,23 @@ def test_the_fixture_bundles_are_put_transactions_with_devices_first() -> None:
         kinds = [e["resource"]["resourceType"] for e in bundle["entry"]]
         assert bundle["type"] == "transaction" and methods == {"PUT"}
         assert kinds[0] == "Device" and kinds.index("Observation") > kinds.index("Device")
+
+
+def test_as_of_sets_resolve_and_an_unknown_day_lists_the_choices() -> None:
+    from respiratory_view_tools.load import FIXTURES, adherence_dir, as_of_days
+
+    days = as_of_days()
+    assert len(days) == 3 and days == sorted(days)
+    for day in days:
+        assert len(list(adherence_dir(FIXTURES, day).glob("adherence-*.json"))) == 5
+    assert adherence_dir(FIXTURES, None) == FIXTURES
+    with pytest.raises(LoadError) as error:
+        adherence_dir(FIXTURES, "2020-01-01")
+    assert all(day in str(error.value) for day in days)
+
+
+def test_as_of_loader_still_refuses_non_local_hosts() -> None:
+    from respiratory_view_tools.load import load_adherence
+
+    with pytest.raises(LoadError):
+        load_adherence("https://hapi.fhir.org/baseR4", as_of="2026-10-22")

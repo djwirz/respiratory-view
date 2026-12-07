@@ -41,3 +41,8 @@ test("the sentence gives the gap and the caveat", () => {
     "Last sync: 2026-10-28 (4 days before the record ends). A sync does not mean every puff arrived.",
   );
 });
+
+test("a sync on or after the last day of the record is said as it is", () => {
+  expect(sayLastSync({ at: "2026-11-01T10:00:00Z" }, "2026-11-01")).toContain("(the last day of the record)");
+  expect(sayLastSync({ at: "2026-11-04T21:02:00+00:00" }, "2026-11-01")).toContain("(3 days after the record ends)");
+});

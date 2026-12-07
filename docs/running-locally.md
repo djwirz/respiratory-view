@@ -13,7 +13,7 @@ uv run load-cohort
 uv run load-adherence
 ```
 
-`load-adherence` puts five patients' late-sync output ([fixtures/late-sync-seed-1](../fixtures/late-sync-seed-1/PROVENANCE.md)) beside the cohort. Launch one of them to see the strips: `714e0bac-10f3-1a43-8fd2-85ac47fb34f7` shows all three day states and no lung readings; `7838a42f-5677-d482-c27f-3ea705ad3541` has 11 lung readings.
+`load-adherence` puts five patients' late-sync output ([fixtures/late-sync-seed-1](../fixtures/late-sync-seed-1/PROVENANCE.md)) beside the cohort. It loads the full end-of-run export. `uv run load-adherence --as-of 2026-09-15` loads the same patients as late-sync knew them on that day (days available: 2026-09-15, 2026-10-22, 2027-02-01; an unknown day lists them). To see late data land: load an early day, launch a patient, load a later day, then press Refresh data: the changed days are marked "updated" and the last sync moves. Launch one of them to see the strips: `714e0bac-10f3-1a43-8fd2-85ac47fb34f7` shows all three day states and no lung readings; `7838a42f-5677-d482-c27f-3ea705ad3541` has 11 lung readings.
 
 | Part | Address |
 |---|---|
