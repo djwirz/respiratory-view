@@ -40,6 +40,6 @@ export function sayLastSync(sync: LastSync, recordEnd: string | null): string {
   if (!sync.at) return "Last sync not reported.";
   const date = sync.at.slice(0, 10);
   const before = recordEnd ? dayDifference(date, recordEnd) : null;
-  const gap = before === null ? "" : before <= 0 ? " (the last day of the record)" : ` (${before} day${before === 1 ? "" : "s"} before the record ends)`;
+  const gap = before === null ? "" : before === 0 ? " (the last day of the record)" : before < 0 ? ` (${-before} day${before === -1 ? "" : "s"} after the record ends)` : ` (${before} day${before === 1 ? "" : "s"} before the record ends)`;
   return `Last sync: ${date}${gap}. A sync does not mean every puff arrived.`;
 }

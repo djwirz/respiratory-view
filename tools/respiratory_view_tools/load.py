@@ -87,14 +87,39 @@ def main() -> None:
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "late-sync-seed-1"
 
 
+def as_of_days(fixture_dir: Path = FIXTURES) -> list[str]:
+    """The days late-sync exported timed sets for, earliest first."""
+    return sorted(d.name for d in (fixture_dir / "as-of").glob("*") if d.is_dir())
+
+
+def adherence_dir(fixture_dir: Path = FIXTURES, as_of: str | None = None) -> Path:
+    """The full end-of-run set, or the set as late-sync knew it on `as_of` (a day)."""
+    if as_of is None:
+        return fixture_dir
+    chosen = fixture_dir / "as-of" / as_of
+    if not chosen.is_dir():
+        days = ", ".join(as_of_days(fixture_dir)) or "none"
+        raise LoadError(f"no set for {as_of!r}; available days: {days}")
+    return chosen
+
+
 def load_adherence(
-    base_url: str, fixture_dir: Path = FIXTURES, *, timeout_seconds: float = 300.0
+    base_url: str,
+    fixture_dir: Path = FIXTURES,
+    as_of: str | None = None,
+    *,
+    timeout_seconds: float = 300.0,
 ) -> int:
-    """PUT late-sync's per-patient bundles (devices first) into the local server. Load the cohort first."""
+    """PUT late-sync's per-patient bundles (devices first) into the local server. Load the cohort first.
+
+    With `as_of`, load the set late-sync exported as of that day. The ids are the same in every
+    set, so a later set updates an earlier one in place.
+    """
     base = require_local(base_url)
-    files = sorted(fixture_dir.glob("adherence-*.json"))
+    source = adherence_dir(fixture_dir, as_of)
+    files = sorted(source.glob("adherence-*.json"))
     if not files:
-        raise LoadError(f"no adherence bundles in {fixture_dir}")
+        raise LoadError(f"no adherence bundles in {source}")
     with httpx.Client(timeout=timeout_seconds) as http:
         for path in files:
             response = http.post(
@@ -106,9 +131,18 @@ def load_adherence(
 
 
 def main_adherence() -> None:
-    base = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE
+    args = sys.argv[1:]
+    as_of: str | None = None
+    if "--as-of" in args:
+        at = args.index("--as-of")
+        if at + 1 >= len(args):
+            sys.exit("load-adherence: --as-of needs a day, such as 2026-10-22")
+        as_of = args[at + 1]
+        args = args[:at] + args[at + 2 :]
+    base = args[0] if args else DEFAULT_BASE
     try:
-        count = load_adherence(base)
+        count = load_adherence(base, as_of=as_of)
     except (LoadError, httpx.HTTPError) as error:
         sys.exit(f"load-adherence: {error}")
-    print(f"loaded {count} adherence bundles into {base}")
+    when = f" as of {as_of}" if as_of else ""
+    print(f"loaded {count} adherence bundles{when} into {base}")
