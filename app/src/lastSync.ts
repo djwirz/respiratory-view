@@ -1,5 +1,5 @@
-// The last time the phone heard from each sensor (spec §5.3, ADR 0012). late-sync is asked to put
-// it on the Device as an extension; until it does, the app says "not reported" and never guesses.
+// The last time the phone heard from each sensor (spec §5.3, ADR 0012). late-sync puts it on the Device as an extension,
+// written in the local offset (its ADR 0013, 0015), so the first ten characters are the local day. Without it the app says "not reported" and never guesses.
 import type { Day, Role } from "./adherence";
 
 export const LAST_SYNC_URL = "http://example.org/late-sync/StructureDefinition/last-sync";

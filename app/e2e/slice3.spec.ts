@@ -63,6 +63,29 @@ test("last sync comes from the Device, one date per sensor, with the caveat", as
   );
 });
 
+test("the last sync day is the local day: 01:12 UTC on 5 November shows as 4 November", async ({ page }) => {
+  await open(page, WITH_LUNG);
+  // This sensor's last sync is 2026-11-04T20:12-05:00 (= 2026-11-05T01:12Z); late-sync writes the local offset (its ADR 0015).
+  await expect(page.getByTestId("rescue-sync")).toHaveText(/^Last sync: 2026-11-04 \(3 days after the record ends\)/);
+  await expect(page.getByTestId("controller-sync")).toHaveText(/^Last sync: 2026-11-02 /);
+});
+
+test("a Device with no last-sync extension says so, and the other sensor still shows its date", async ({ page, request }) => {
+  const devices = readSet(FIXTURES, NO_LUNG).filter((r) => r.resourceType === "Device");
+  const target = devices[0] as Resource; // either sensor will do: the other must still show its date
+  const stripped = { ...target, extension: (target.extension ?? []).filter((e) => !e.url.endsWith("/last-sync")) };
+  try {
+    const put = await request.put(`${HAPI}/Device/${target.id}`, { data: stripped, headers: { "Content-Type": "application/fhir+json" } });
+    expect(put.ok()).toBeTruthy();
+    await open(page, NO_LUNG);
+    const texts = [await page.getByTestId("controller-sync").innerText(), await page.getByTestId("rescue-sync").innerText()];
+    expect(texts.filter((t) => t === "Last sync not reported.")).toHaveLength(1);
+    expect(texts.filter((t) => t.startsWith("Last sync: 20"))).toHaveLength(1);
+  } finally {
+    await loadSet(request, FIXTURES); // put the full set back for the other tests
+  }
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`no accessibility violations in ${scheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
