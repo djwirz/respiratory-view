@@ -22,6 +22,8 @@ late-sync can export the same run as it was known on an earlier day ([ADR 0016](
 |---|---|
 | ![Before](docs/media/late-before.png) | ![After: 75 days marked updated](docs/media/late-after.png) |
 
+**Recorded demo:** [docs/media/demo.webm](docs/media/demo.webm), a silent, captioned walk through all of this on synthetic data. The summary box is in its "unavailable" state in it: no model was called. Notes and how to re-record: [docs/demo.md](docs/demo.md).
+
 The summary box under the strips shows only figures the app can find and count itself, and says it is unavailable when there is no model key. Its service reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp); it writes JSON logs with a request id and can export a trace and counters to any OTLP endpoint ([ADR 0017](docs/adr/0017-observability-in-the-summary-service.md)).
 
 ## The idea
