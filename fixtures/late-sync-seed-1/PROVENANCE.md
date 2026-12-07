@@ -1,8 +1,20 @@
 # Where these files came from
 
-late-sync's FHIR export for five synthetic patients, copied unchanged. Respiratory view builds against them (ADR 0009, re-pinned in ADR 0016). The full end-of-run set is the `adherence-*.json` files here; the same five patients as late-sync knew them on three earlier days are in `as-of/<day>/`.
+late-sync's FHIR export for five synthetic patients, copied unchanged. Respiratory view builds against them (ADR 0009, re-pinned in ADR 0016, refreshed from the release tag below). The full end-of-run export is the `adherence-*.json` files here; the same five patients as late-sync knew them on three earlier days are in `as-of/<day>/`.
 
-Below is late-sync's own provenance note for this hand-over, kept as it was written. "Old snapshot" means the first pin, from late-sync `1c32116`.
+## Current pin: late-sync v1.0.0
+
+- **late-sync:** tag `v1.0.0` (commit `65323c4`), clean checkout, uses synthetic-cohort v0.3.0. This repo still pins synthetic-cohort v0.2.0: the two tags have identical `bundles/` and `members.json` (the only additions are `inhalers.json` and a manifest entry), so the patient ids and bundles the app loads are the same.
+- **Seed:** 1. 13 weeks to 2026-11-01, 40 sensors, every fault on (7,107 records sent for 4,510 puffs). `late-sync check` passed all six invariants (3,444 days confirmed, 0 wrong).
+- **Commands:** `init`, `reset`, `simulate --seed 1`, `ingest --until-idle`, `archive --until-idle`, `work`, `fhir export --out <scratch>`, `replay`, then `fhir export --as-of <day> --out <scratch>` for 2026-09-15, 2026-10-22 and 2027-02-01, on late-sync's own Docker stack. The five patients' files were copied unchanged from the scratch folder; nothing was edited in the late-sync repo.
+- **Date:** 2026-12-06.
+- **Patient ids:** the same five, every resource id identical to the previous pin.
+- **What differs from the previous pin (`10389c6` and `c2e0a58`):** compared resource by resource, ignoring `issued`, in all four sets. Only each Device's `last-sync` `valueDateTime` differs, and only in its offset: it is now written in the America/New_York local offset (`-04:00` or `-05:00`, late-sync's ADR 0015) instead of `+00:00`, for the same instant. Every Observation, status and count is identical, so the day-state counts and the per-patient tables below still hold, and the as-of tables' last-sync times are the same instants (shown there in UTC). The date the app prints is the local day: a sync at `2026-11-05T01:12:00+00:00` is now `2026-11-04T20:12:00-05:00` and shows as 2026-11-04.
+- **Not run:** the `late-sync fhir load` / HAPI check (we load into our own HAPI instead).
+
+## Earlier provenance notes (kept as written)
+
+"Old snapshot" means the first pin, from late-sync `1c32116`. Times in the as-of tables below are UTC; the files now carry the local offset.
 
 ---
 

@@ -46,3 +46,8 @@ test("a sync on or after the last day of the record is said as it is", () => {
   expect(sayLastSync({ at: "2026-11-01T10:00:00Z" }, "2026-11-01")).toContain("(the last day of the record)");
   expect(sayLastSync({ at: "2026-11-04T21:02:00+00:00" }, "2026-11-01")).toContain("(3 days after the record ends)");
 });
+
+test("the day is the local day late-sync wrote, not the UTC day (late-sync ADR 0015)", () => {
+  // 01:12 UTC on the 5th is 20:12 on the 4th in New York; the Device carries the local offset.
+  expect(sayLastSync({ at: "2026-11-04T20:12:00-05:00" }, "2026-11-01")).toContain("Last sync: 2026-11-04 (3 days after");
+});
