@@ -147,3 +147,79 @@ def test_cors_allows_only_the_app_origin() -> None:
     )
     assert ok.headers.get("access-control-allow-origin") == "http://localhost:4000"
     assert "access-control-allow-origin" not in bad.headers
+
+
+# --- observability (ADR 0017) ---------------------------------------------------------------
+
+
+def test_every_response_carries_a_request_id_and_the_log_line_holds_no_secret() -> None:
+    import io
+    import logging
+
+    from respiratory_view_summary import telemetry
+
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(telemetry.RequestJsonFormatter())
+    logger = logging.getLogger("respiratory_view_summary")
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    try:
+        spy = Spy(answered("Three rescue days were used.", [claim()]))
+        response = post(spy)
+    finally:
+        logger.removeHandler(handler)
+    rid = response.headers["x-request-id"]
+    assert len(rid) == 32
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    served = [line for line in lines if line["message"] == "summary request"]
+    assert len(served) == 1 and served[0]["request_id"] == rid
+    assert served[0]["status"] == "answered" and served[0]["claims_kept"] == 1
+    text = stream.getvalue()
+    assert "tok" not in text.replace("token", "") and PATIENT not in text
+    assert "Three rescue days" not in text
+
+
+def test_a_refused_request_still_gets_an_id_and_is_counted_as_refused() -> None:
+    response = post(Spy(answered("x", [])), auth="")
+    assert response.status_code == 401
+    assert len(response.headers["x-request-id"]) == 32
+
+
+class Recorder:
+    def __init__(self) -> None:
+        self.calls: list[tuple[float, dict[str, str]]] = []
+
+    def add(self, amount: float, attributes: dict[str, str] | None = None) -> None:
+        self.calls.append((amount, attributes or {}))
+
+    record = add
+
+
+def test_counters_follow_the_outcome_and_labels_hold_no_ids(monkeypatch: Any) -> None:
+    from respiratory_view_summary import telemetry
+
+    seen = {n: Recorder() for n in ("summaries", "checks_failed", "claims_dropped")}
+    for name, recorder in seen.items():
+        monkeypatch.setattr(telemetry, name, recorder)
+    post(Spy(answered("Three days.", [claim(), claim(refs=["Observation/made-up"])])))
+    post(Spy(answered("Use will likely rise.", [claim()])))
+    post(Spy(answered("x", [])), auth="")
+    assert [c[1] for c in seen["summaries"].calls] == [
+        {"status": "answered"},
+        {"status": "failed"},
+        {"status": "refused"},
+    ]
+    assert [c[1] for c in seen["checks_failed"].calls] == [
+        {"check": "grounding"},
+        {"check": "wording"},
+    ]
+    assert [c[0] for c in seen["claims_dropped"].calls] == [1]
+    for recorder in seen.values():
+        assert PATIENT not in str(recorder.calls)
+
+
+def test_with_no_endpoint_nothing_starts() -> None:
+    from respiratory_view_summary import telemetry
+
+    assert telemetry.setup({}) is False
