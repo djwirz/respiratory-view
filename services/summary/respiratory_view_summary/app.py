@@ -9,15 +9,17 @@ wording (invariants 4 and 5). The key is never logged or returned.
 from __future__ import annotations
 
 import logging
+import time
+import uuid
 from collections.abc import Awaitable, Callable
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from respiratory_view_summary import agent
+from respiratory_view_summary import agent, telemetry
 from respiratory_view_summary.auth import AuthError, launched_patient
 from respiratory_view_summary.checks import CODE_PREFIX, forbidden_words
 from respiratory_view_summary.settings import Settings
@@ -61,6 +63,7 @@ def create_app(
         allow_origins=[cfg.allowed_origin],
         allow_methods=["POST"],
         allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["X-Request-Id"],
     )
 
     @app.get("/health")
@@ -68,7 +71,48 @@ def create_app(
         return {"status": "ok"}
 
     @app.post("/summary", response_model=SummaryResponse)
-    async def summary(authorization: str | None = Header(default=None)) -> SummaryResponse:
+    async def summary(
+        response: Response, authorization: str | None = Header(default=None)
+    ) -> SummaryResponse:
+        rid = uuid.uuid4().hex
+        reset = telemetry.request_id.set(rid)
+        started = time.monotonic()
+        status = "refused"
+        result: SummaryResponse | None = None
+        try:
+            with telemetry.tracer.start_as_current_span("summary.request") as span:
+                span.set_attribute("request.id", rid)
+                try:
+                    result = await handle(authorization)
+                    status = result.status
+                except HTTPException as e:
+                    span.set_attribute("http.status_code", e.status_code)
+                    e.headers = {**(e.headers or {}), "X-Request-Id": rid}
+                    raise
+                span.set_attribute("summary.status", status)
+            response.headers["X-Request-Id"] = rid
+            return result
+        finally:
+            seconds = time.monotonic() - started
+            telemetry.summaries.add(1, {"status": status})
+            telemetry.summary_seconds.record(seconds, {"status": status})
+            log.info(
+                "summary request",
+                extra={
+                    "fields": {
+                        "status": status,
+                        "seconds": round(seconds, 3),
+                        "claims_kept": len(result.claims) if result else 0,
+                        "claims_dropped": result.claims_dropped if result else 0,
+                        "cost_usd": result.cost_usd if result else 0.0,
+                        "model": result.model if result else None,
+                        "prompt_version": result.prompt_version if result else None,
+                    }
+                },
+            )
+            telemetry.request_id.reset(reset)
+
+    async def handle(authorization: str | None) -> SummaryResponse:
         scheme, _, token = (authorization or "").partition(" ")
         if scheme.lower() != "bearer" or not token:
             raise HTTPException(401, "a bearer token is required")
@@ -109,13 +153,16 @@ def shape(outcome: agent.Outcome, cfg: Settings) -> SummaryResponse:
     if outcome.kind == "over_budget":
         return respond("unavailable", reason="over the cost cap")
     if outcome.kind != "answered" or outcome.answer is None:
-        log.warning("summary failed: %s %s", outcome.kind, outcome.reason)
+        log.warning(
+            "summary failed", extra={"fields": {"kind": outcome.kind, "reason": outcome.reason}}
+        )
         return respond("failed", reason=outcome.reason or outcome.kind)
     answer = outcome.answer
     if answer.status != "answered":
         return respond(answer.status, text=answer.text)
     if words := forbidden_words(answer.text):
-        log.warning("summary withheld: wording %s", words)
+        telemetry.checks_failed.add(1, {"check": "wording"})
+        log.warning("summary withheld", extra={"fields": {"check": "wording", "words": words}})
         return respond("failed", reason="withheld: forecast, risk or advice wording")
     kept, dropped = [], 0
     for claim in answer.claims:
@@ -123,6 +170,9 @@ def shape(outcome: agent.Outcome, cfg: Settings) -> SummaryResponse:
         grounded = bool(claim.refs) and all(r in outcome.retrieved for r in claim.refs)
         if not code.startswith(CODE_PREFIX) or not grounded:
             dropped += 1
+            telemetry.checks_failed.add(
+                1, {"check": "grounding" if code.startswith(CODE_PREFIX) else "measure"}
+            )
             continue
         kept.append(
             Claim(
@@ -133,4 +183,6 @@ def shape(outcome: agent.Outcome, cfg: Settings) -> SummaryResponse:
                 refs=claim.refs,
             )
         )
+    telemetry.claims_dropped.add(dropped)
+    telemetry.summary_cost.add(round(outcome.cost_usd, 4))
     return respond("answered", text=answer.text, claims=kept, dropped=dropped)

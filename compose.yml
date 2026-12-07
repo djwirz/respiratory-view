@@ -41,6 +41,9 @@ services:
       FHIR_BASE_URL: http://hapi:8080/fhir
       LAUNCHER_INTROSPECT_URL: http://launcher/v/r4/auth/introspect
       APP_ORIGIN: http://localhost:4000
+      # Telemetry is exported only if an OTLP endpoint is set (ADR 0017); logs are always JSON.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
     depends_on:
       - hapi
       - launcher

@@ -122,7 +122,7 @@ Below the strips, a short descriptive paragraph: what the record shows, which da
 TypeScript, React, Vite, fhirclient.js, Vitest, Playwright; a small charting layer chosen in slice 2 (hand-drawn SVG is likely). Python 3.12 with uv, FastAPI, the Anthropic SDK and fhir-over-mcp pinned to a tag (until its v0.2.0 is tagged, to the commit of its PR #19) for the summary service and evals. Docker Compose: smart-launcher-v2, HAPI, the app, the summary service. Library versions are from memory: verify them in slice 1.
 
 ## 10. Observability
-Structured logs from the summary service with a request id; an OpenTelemetry trace per summary (model call, tool calls, FHIR requests) to the same Grafana Cloud pattern as fhir-over-mcp, only where an endpoint is set; counters for launches, summaries by outcome and checks failed. Locally, the logs suffice.
+Structured logs from the summary service with a request id; an OpenTelemetry trace per summary (model call, tool calls, FHIR requests) to the same Grafana Cloud pattern as fhir-over-mcp, only where an endpoint is set; counters for launches, summaries by outcome and checks failed. Locally, the logs suffice. **Built in slice 6 (ADR 0017):** JSON logs with a request id and an `X-Request-Id` header, a span per summary and counters (summaries by status, claims dropped, checks failed, cost, duration), exported only if `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Launches are not counted: the app has no backend. No dashboard is built.
 
 ## 11. Testing and CI
 - **Unit and component:** day-state mapping, figure arithmetic ("N of M"), the strip's accessibility text.
@@ -138,7 +138,7 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 3. **Lung function, detail and updates:** FEV1/FVC points (ADR 0011), a day's detail with arrow-key navigation, the last sync reading with a "not reported" fallback and "updated since you last looked" marks (ADR 0012), accessibility checks.
 4. **Summary service and evals:** in two parts. **4a** (no money): the service on fhir-over-mcp (ADR 0013), the case set, the deterministic checks, oracle, null and a scripted reader (ADR 0014), the summary box in the app. **4b:** a first paid run by hand, Haiku first, with a cost cap.
 5. **Real late-sync output (done):** re-pin to late-sync's current export with the last-sync extension, add its as-of sets, and make the "late data lands" step real (ADR 0016). Reading live output instead of a snapshot is a later choice.
-6. **Observability and README:** metrics, traces, one-command demo, the case study's screenshots.
+6. **Observability and README (done):** logs, a trace and counters in the summary service (ADR 0017), `scripts/demo.sh`, the case study README with the late-data screenshots and how AI was used. The recorded demo and a Grafana dashboard were cut.
 
 ## 13. Acceptance criteria (v1)
 1. One command on a fresh clone with Docker brings up the stack; the launcher opens the app on a synthetic patient.

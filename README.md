@@ -2,23 +2,42 @@
 
 A SMART on FHIR app for clinicians that shows an asthma or COPD patient's controller and rescue inhaler use and lung-function readings, and says how much of that data has actually arrived. A day with no sync is drawn as "not known", never as zero.
 
-**Status:** building. Design: [artifact spec](docs/artifact-spec.md), [spec](docs/spec.md) and [decisions](docs/adr/). A patient launched from a SMART launcher shows controller and rescue strips: confirmed, provisional and not-known days drawn differently, with figures that say how many days they rest on.
+**Not a medical device and gives no clinical advice.** Synthetic patients only. It describes what a record shows; it does not predict risk or events, and has no location features or alerts shared between patients ([ADR 0007](docs/adr/0007-patent-awareness.md); not legal advice).
+
+**Status:** built through its planned slices; local only ([ADR 0008](docs/adr/0008-local-first-no-hosted-demo.md)). Run it with one command: `scripts/demo.sh` (Docker and uv; no model key needed). Details: [docs/running-locally.md](docs/running-locally.md). Design: [artifact spec](docs/artifact-spec.md), [spec](docs/spec.md), [decisions](docs/adr/).
+
+## What it shows
+A patient launched from a SMART launcher gets controller and rescue strips. Confirmed, provisional and not-known days are drawn differently (shape and pattern, not colour alone), each figure says how many days it rests on, and each sensor's last sync is shown with the reminder that a sync does not mean every puff arrived.
 
 ![Controller and rescue strips for one synthetic patient](docs/media/strips.png)
 
-Lung function (points only, no verdicts), a day-by-day detail, the last sync (read from late-sync's `Device` extension) and "updated since you last looked" marks are in. Late data landing is real: `load-adherence --as-of <day>` loads the same patients as late-sync knew them on an earlier day, a later load over it is marked on refresh ([ADR 0016](docs/adr/0016-repin-to-late-sync-export-with-timed-sets.md)). The summary box is in (slice 4a/4b): a service that reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp), and a box under the strips that shows only figures the app can find and count itself. With no model key it says the summary is unavailable and the strips stand alone. Results of the first model run are below.
+Lung function is points only, with no verdicts, and a day's detail names its source record.
 
-![Lung function, the strips and a selected day's detail](docs/media/lung-and-detail.png) Run it: [docs/running-locally.md](docs/running-locally.md).
+![Lung function, the strips and a selected day's detail](docs/media/lung-and-detail.png)
 
-**Not a medical device and gives no clinical advice.** Synthetic patients only. It describes what a record shows; it does not predict risk or events, and has no location features or alerts shared between patients ([ADR 0007](docs/adr/0007-patent-awareness.md); not legal advice).
+### Late data landing
+late-sync can export the same run as it was known on an earlier day ([ADR 0016](docs/adr/0016-repin-to-late-sync-export-with-timed-sets.md)). Load an early export, open the patient, load a later one over it and press Refresh: the days that changed are marked, and the last sync moves.
+
+| As of 2026-09-15 | After loading the 2026-10-22 export and refreshing |
+|---|---|
+| ![Before](docs/media/late-before.png) | ![After: 75 days marked updated](docs/media/late-after.png) |
+
+The summary box under the strips shows only figures the app can find and count itself, and says it is unavailable when there is no model key. Its service reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp); it writes JSON logs with a request id and can export a trace and counters to any OTLP endpoint ([ADR 0017](docs/adr/0017-observability-in-the-summary-service.md)).
 
 ## The idea
 - Launched from a self-hosted SMART launcher in front of a local HAPI server ([ADR 0003](docs/adr/0003-self-hosted-launcher-in-front-of-hapi.md)).
 - Reads synthetic patients from [synthetic-cohort](https://github.com/djwirz/synthetic-cohort) and day-by-day adherence from [late-sync](https://github.com/djwirz/late-sync) (a pinned snapshot of its real export, with three earlier-day sets, [ADR 0009](docs/adr/0009-pinned-snapshot-of-late-sync-export.md), [ADR 0016](docs/adr/0016-repin-to-late-sync-export-with-timed-sets.md)).
 - Draws confirmed, provisional and unknown days differently, with each sensor's last sync ([ADR 0004](docs/adr/0004-three-day-states-and-the-last-sync.md), [ADR 0010](docs/adr/0010-calendar-grid-and-figures-from-confirmed-days.md)).
-- A short descriptive summary built on [FHIR over MCP](https://github.com/djwirz/fhir-over-mcp), with a reference for each claim and an eval suite ([ADR 0006](docs/adr/0006-descriptive-summary-on-fhir-over-mcp.md)).
+- A short descriptive summary built on FHIR over MCP, with a reference for each claim and an eval suite ([ADR 0006](docs/adr/0006-descriptive-summary-on-fhir-over-mcp.md), [ADR 0013](docs/adr/0013-summary-service-token-binding-and-stdio-mcp.md), [ADR 0014](docs/adr/0014-eval-design-truth-from-code-and-free-baselines.md)).
 
-Design: [docs/spec.md](docs/spec.md).
+## How AI was used, and where it was wrong
+Built with Claude Code, one slice per pull request, planned first and reviewed by me before each merge. The decisions that were expensive to reverse are in the ADRs; the pull request descriptions note the mistakes. The ones worth saying:
+- **A scorer that was wrong, fixed after seeing results.** The zero-use check flagged correct wording twice ("the other 78 days recorded 0 puffs" on all-confirmed days; "no puffs seen so far; not zero"). I fixed it per sentence and per inhaler, added tests, and report both the as-run and the fixed scores. Editing a scorer after the results is the thing to be suspicious of; the README says so where it happened.
+- **A prompt line that was ambiguous,** so the model put a puff count where a date belonged. A one-line reword fixed it on the first data, and did not fully hold on the re-pinned data. Not tuned further on purpose.
+- **A live model call by accident:** starting Compose with a key in `.env` made the "no key" end-to-end test hit the real API once (cents, under the per-request cap). Tests now run with the key emptied.
+- **Wrong in a commit message:** one said "5 of 15" where the figure was 8 of 15. The amend was not allowed, so the pull request body and README carry the right number.
+- **Small bugs found by running it,** not by reading it: a log buffer type that the MCP library rejected, a stop-iteration inside a coroutine, a filename case clash, and a stale container image that hid a code change until I rebuilt it.
+- **An upstream bug found and not fixed here:** fhir-over-mcp's `serve` takes a config file in a way that did not work from this service. This service starts its server in code instead ([ADR 0013](docs/adr/0013-summary-service-token-binding-and-stdio-mcp.md)).
 
 ## Summary evals: the first model run
 *These results were made on the earlier snapshot (late-sync `1c32116`). The data has since been re-pinned (ADR 0016): controller days can now be zero or below schedule. The runs have not been repeated on it.*

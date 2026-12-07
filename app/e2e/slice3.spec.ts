@@ -141,3 +141,19 @@ test("screenshot for the docs", async ({ page }) => {
   await page.locator('.strip .cell[data-state="provisional"]').first().click();
   await page.screenshot({ path: "../docs/media/lung-and-detail.png", fullPage: true });
 });
+
+test("screenshots of late data landing, for the docs", async ({ page, request }) => {
+  test.skip(!process.env.SCREENSHOT, "docs screenshots, only with SCREENSHOT=1");
+  await page.setViewportSize({ width: 900, height: 1100 });
+  try {
+    await loadSet(request, join(FIXTURES, "as-of", "2026-09-15"));
+    await open(page, CHANGES);
+    await page.screenshot({ path: "../docs/media/late-before.png", clip: { x: 0, y: 0, width: 900, height: 900 } });
+    await loadSet(request, join(FIXTURES, "as-of", "2026-10-22"));
+    await page.getByRole("button", { name: "Refresh data" }).click();
+    await expect(page.locator(".cell.updated").first()).toBeVisible();
+    await page.screenshot({ path: "../docs/media/late-after.png", clip: { x: 0, y: 0, width: 900, height: 900 } });
+  } finally {
+    await loadSet(request, FIXTURES);
+  }
+});

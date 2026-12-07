@@ -8,6 +8,8 @@ dependencies = [
     "fastapi>=0.115",
     "fhir-over-mcp",
     "httpx",
+    "opentelemetry-exporter-otlp-proto-http>=1.38",
+    "opentelemetry-sdk>=1.38",
     "synthetic-cohort",
     "uvicorn>=0.37",
 ]

@@ -48,3 +48,8 @@ uv run pytest
 cd app && npm test        # unit
 cd app && npx playwright install chromium && npx playwright test   # needs the stack above
 ```
+
+## One command, and telemetry
+`scripts/demo.sh` brings up the stack, loads the cohort and the 2026-09-15 late-sync export, and prints a launch link for one patient and the command that loads a later export. It needs no model key.
+
+The summary service logs one JSON object a line (with a `request_id`; each response carries `X-Request-Id`): `docker compose logs summary`. To send traces and counters somewhere, set `OTEL_EXPORTER_OTLP_ENDPOINT` (and `OTEL_EXPORTER_OTLP_HEADERS` if it needs them) in your shell or an untracked `.env`, then `docker compose up -d summary`. Nothing is sent without it. The patient id, token and summary text are never recorded ([ADR 0017](adr/0017-observability-in-the-summary-service.md)).
