@@ -6,7 +6,7 @@ A SMART on FHIR app for clinicians that shows an asthma or COPD patient's contro
 
 ![Controller and rescue strips for one synthetic patient](docs/media/strips.png)
 
-Lung function (points only, no verdicts), a day-by-day detail, the last sync (once late-sync reports it) and "updated since you last looked" marks are in. The summary box is in (slice 4a/4b): a service that reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp), and a box under the strips that shows only figures the app can find and count itself. With no model key it says the summary is unavailable and the strips stand alone. Results of the first model run are below.
+Lung function (points only, no verdicts), a day-by-day detail, the last sync (read from late-sync's `Device` extension) and "updated since you last looked" marks are in. Late data landing is real: `load-adherence --as-of <day>` loads the same patients as late-sync knew them on an earlier day, a later load over it is marked on refresh ([ADR 0016](docs/adr/0016-repin-to-late-sync-export-with-timed-sets.md)). The summary box is in (slice 4a/4b): a service that reads the launched patient through [fhir-over-mcp](https://github.com/djwirz/fhir-over-mcp), and a box under the strips that shows only figures the app can find and count itself. With no model key it says the summary is unavailable and the strips stand alone. Results of the first model run are below.
 
 ![Lung function, the strips and a selected day's detail](docs/media/lung-and-detail.png) Run it: [docs/running-locally.md](docs/running-locally.md).
 
@@ -14,13 +14,15 @@ Lung function (points only, no verdicts), a day-by-day detail, the last sync (on
 
 ## The idea
 - Launched from a self-hosted SMART launcher in front of a local HAPI server ([ADR 0003](docs/adr/0003-self-hosted-launcher-in-front-of-hapi.md)).
-- Reads synthetic patients from [synthetic-cohort](https://github.com/djwirz/synthetic-cohort) and day-by-day adherence from [late-sync](https://github.com/djwirz/late-sync) (a pinned snapshot of its real export for now, [ADR 0009](docs/adr/0009-pinned-snapshot-of-late-sync-export.md)).
+- Reads synthetic patients from [synthetic-cohort](https://github.com/djwirz/synthetic-cohort) and day-by-day adherence from [late-sync](https://github.com/djwirz/late-sync) (a pinned snapshot of its real export, with three earlier-day sets, [ADR 0009](docs/adr/0009-pinned-snapshot-of-late-sync-export.md), [ADR 0016](docs/adr/0016-repin-to-late-sync-export-with-timed-sets.md)).
 - Draws confirmed, provisional and unknown days differently, with each sensor's last sync ([ADR 0004](docs/adr/0004-three-day-states-and-the-last-sync.md), [ADR 0010](docs/adr/0010-calendar-grid-and-figures-from-confirmed-days.md)).
 - A short descriptive summary built on [FHIR over MCP](https://github.com/djwirz/fhir-over-mcp), with a reference for each claim and an eval suite ([ADR 0006](docs/adr/0006-descriptive-summary-on-fhir-over-mcp.md)).
 
 Design: [docs/spec.md](docs/spec.md).
 
 ## Summary evals: the first model run
+*These results were made on the earlier snapshot (late-sync `1c32116`). The data has since been re-pinned (ADR 0016): controller days can now be zero or below schedule. The runs have not been repeated on it.*
+
 One model (Claude Haiku 5.5), 8 cases, 3 repeats each, run by hand on 2026-12-06 with a cost cap ([ADR 0015](docs/adr/0015-first-paid-run-protocol.md)). Truth is computed from the files by code; the checks are deterministic ([ADR 0014](docs/adr/0014-eval-design-truth-from-code-and-free-baselines.md)). Every figure the model stated across the run was in the right shape and cited records the tools had returned (every answered attempt covered all the figures the truth holds); what failed is below. Raw rows: [runs/20261206T172319Z](runs/20261206T172319Z/).
 
 | Case | Passed, as scored when run | Passed, with the fixed scorer | What failed |

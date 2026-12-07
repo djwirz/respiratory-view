@@ -1,11 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 import { launchUrl } from "./launch";
 
 const HAPI = "http://localhost:8082/fhir";
 const WITH_LUNG = "7838a42f-5677-d482-c27f-3ea705ad3541"; // 11 FEV1/FVC readings
 const NO_LUNG = "714e0bac-10f3-1a43-8fd2-85ac47fb34f7"; // none, and all three day states
-const CHANGES = "6fb2a51e-fae8-eea6-d879-27fe6dc70a35"; // the one the update test edits, then restores
+const CHANGES = "6fb2a51e-fae8-eea6-d879-27fe6dc70a35"; // the one the late-data test loads an earlier then a later export for
 
 async function open(page: import("@playwright/test").Page, patient: string) {
   await page.goto(launchUrl(patient));
@@ -50,10 +52,15 @@ test("arrow keys move through the grid and there is one tab stop per strip", asy
   expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.date)).toBe("2026-08-11");
 });
 
-test("last sync is 'not reported' until late-sync exports it, never a guess", async ({ page }) => {
+test("last sync comes from the Device, one date per sensor, with the caveat", async ({ page }) => {
   await open(page, NO_LUNG);
-  await expect(page.getByTestId("controller-sync")).toHaveText("Last sync not reported.");
-  await expect(page.getByTestId("rescue-sync")).toHaveText("Last sync not reported.");
+  // Dates are late-sync's last-sync values for this patient's two sensors (fixtures PROVENANCE.md).
+  await expect(page.getByTestId("controller-sync")).toHaveText(
+    "Last sync: 2026-09-27 (35 days before the record ends). A sync does not mean every puff arrived.",
+  );
+  await expect(page.getByTestId("rescue-sync")).toHaveText(
+    "Last sync: 2026-11-04 (3 days after the record ends). A sync does not mean every puff arrived.",
+  );
 });
 
 for (const scheme of ["light", "dark"] as const) {
@@ -65,57 +72,65 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+const FIXTURES = join(process.cwd(), "..", "fixtures", "late-sync-seed-1");
+
 interface Resource {
   resourceType: string;
   id: string;
   status?: string;
-  valueQuantity?: unknown;
-  dataAbsentReason?: unknown;
-  extension?: unknown[];
-  device?: { reference: string };
-  code?: { coding: { code: string }[] };
+  valueQuantity?: { value?: number; comparator?: string };
+  component?: { code?: { coding?: { code?: string }[] }; valueInteger?: number; valueQuantity?: { value?: number } }[];
+  extension?: { url: string; valueDateTime?: string }[];
 }
 
-test("late data landing is marked when the page is refreshed, and a last sync is shown when reported", async ({ page, request }) => {
-  const get = async (query: string) =>
-    ((await (await request.get(`${HAPI}/${query}`)).json()) as { entry?: { resource: Resource }[] }).entry?.map((e) => e.resource) ?? [];
-  const put = async (r: Resource) => {
-    const res = await request.put(`${HAPI}/${r.resourceType}/${r.id}`, { data: r, headers: { "Content-Type": "application/fhir+json" } });
-    expect(res.ok()).toBeTruthy();
-  };
-  const provisional = (await get(`Observation?patient=${CHANGES}&status=preliminary&_count=5`))[0];
-  const unknown = (await get(`Observation?patient=${CHANGES}&status=registered&_count=5`))[0];
-  const device = (await get(`Device?patient=${CHANGES}`)).find((d) => d.id);
-  expect(provisional && unknown && device, "the snapshot patient has the states this test changes").toBeTruthy();
-  const originals = [provisional, unknown, device] as Resource[];
-  const originalCopies = structuredClone(originals);
+function readSet(directory: string, patient: string): Resource[] {
+  const bundle = JSON.parse(readFileSync(join(directory, `adherence-${patient}.json`), "utf8")) as { entry: { resource: Resource }[] };
+  return bundle.entry.map((e) => e.resource);
+}
+
+/** What the reader would see for a day: state, count, and doses. The same idea as the app's fingerprint. */
+function seen(o: Resource): string {
+  const doses = o.component?.find((c) => c.code?.coding?.some((k) => k.code === "doses-taken"));
+  return [o.status, o.valueQuantity?.value ?? "-", o.valueQuantity?.comparator ?? "", doses?.valueInteger ?? doses?.valueQuantity?.value ?? "-"].join(":");
+}
+
+async function loadSet(request: APIRequestContext, directory: string) {
+  for (const patient of [WITH_LUNG, NO_LUNG, CHANGES, "41b93c2f-0d7e-b679-b7a8-98d62e9ece54", "abf523c9-3ff5-61a6-f2c7-d85a8be97a82"]) {
+    const res = await request.post(HAPI, {
+      data: readFileSync(join(directory, `adherence-${patient}.json`)),
+      headers: { "Content-Type": "application/fhir+json" },
+    });
+    expect(res.ok(), `loading ${directory}`).toBeTruthy();
+  }
+}
+
+test("late data lands: load an earlier export, then a later one, and the changed days are marked", async ({ page, request }) => {
+  const early = join(FIXTURES, "as-of", "2026-09-15");
+  const later = join(FIXTURES, "as-of", "2026-10-22");
+  // The days that differ between the two exports, worked out from the files themselves.
+  const before = new Map(readSet(early, CHANGES).filter((r) => r.resourceType === "Observation").map((r) => [r.id, seen(r)]));
+  const changed = readSet(later, CHANGES).filter((r) => r.resourceType === "Observation" && before.has(r.id) && before.get(r.id) !== seen(r));
+  expect(changed.length, "the two exports differ for this patient").toBeGreaterThan(10);
+  const device = readSet(later, CHANGES).filter((r) => r.resourceType === "Device");
+  expect(device.every((d) => d.extension?.some((e) => e.url.endsWith("/last-sync")))).toBeTruthy();
   try {
+    await loadSet(request, early);
     await open(page, CHANGES);
     await expect(page.getByTestId("changes")).toHaveText("");
-    // Hand-made, test-only change of the same data: a provisional day becomes confirmed, an unknown day provisional.
-    const nowConfirmed = { ...originals[0], status: "final", valueQuantity: { value: 4, unit: "puffs", system: "http://unitsofmeasure.org", code: "{puff}" } } as Resource;
-    const nowProvisional = {
-      ...originals[1],
-      status: "preliminary",
-      dataAbsentReason: undefined,
-      valueQuantity: { value: 1, comparator: ">=", unit: "puffs", system: "http://unitsofmeasure.org", code: "{puff}" },
-    } as Resource;
-    const withSync = { ...originals[2], extension: [{ url: "http://example.org/late-sync/StructureDefinition/last-sync", valueDateTime: "2026-10-28T14:00:00-04:00" }] } as Resource;
-    await put(nowConfirmed);
-    await put(nowProvisional);
-    await put(withSync);
+    await loadSet(request, later);
     await page.getByRole("button", { name: "Refresh data" }).click();
-    await expect(page.getByTestId("changes")).toHaveText("2 days updated since you last looked.");
-    await expect(page.locator(".cell.updated")).toHaveCount(2);
+    await expect(page.getByTestId("changes")).toHaveText(`${changed.length} days updated since you last looked.`);
+    await expect(page.locator(".cell.updated")).toHaveCount(changed.length);
     await page.locator(".cell.updated").first().click();
     await expect(page.getByTestId("detail")).toContainText("Updated since you last looked.");
+    // Last sync now comes from the later export, one date per sensor.
+    const dates = device.map((d) => d.extension?.find((e) => e.url.endsWith("/last-sync"))?.valueDateTime?.slice(0, 10) as string);
+    for (const date of dates) await expect(page.getByText(new RegExp(`Last sync: ${date} `))).toHaveCount(1);
     await page.getByRole("button", { name: "Refresh data" }).click();
     await expect(page.getByTestId("changes")).toHaveText("No changes since you last looked.");
     await expect(page.locator(".cell.updated")).toHaveCount(0);
-    // Last sync appears for the role whose Device now reports it, with the caveat.
-    await expect(page.getByText(/Last sync: 2026-10-28 \(\d+ days? before the record ends\)\. A sync does not mean every puff arrived\./)).toHaveCount(1);
   } finally {
-    for (const r of originalCopies) await put(r);
+    await loadSet(request, FIXTURES); // put the full set back for the other tests
   }
 });
 

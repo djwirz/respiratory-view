@@ -86,6 +86,19 @@ test("observations that are not late-sync's are ignored", () => {
 });
 
 // Contract: the pinned late-sync export (fixtures/late-sync-seed-1/PROVENANCE.md).
+test("a confirmed controller day with no doses taken says 0 of N, and is not unknown", () => {
+  const day = toDay({
+    ...obs({ status: "final", valueQuantity: { value: 0 } }),
+    code: { coding: [{ system: CODE_SYSTEM, code: "controller-puffs" }] },
+    component: [
+      { code: { coding: [{ system: CODE_SYSTEM, code: "doses-taken" }] }, valueInteger: 0 },
+      { code: { coding: [{ system: CODE_SYSTEM, code: "doses-scheduled" }] }, valueInteger: 2 },
+    ],
+  } as AdherenceObservation);
+  expect(day).toMatchObject({ state: "confirmed", dosesTaken: 0, dosesScheduled: 2 });
+  expect(describeDay(day!)).toContain("0 of 2 doses taken");
+});
+
 const dir = join(import.meta.dirname, "../../fixtures/late-sync-seed-1");
 const bundles = readdirSync(dir)
   .filter((f) => f.startsWith("adherence-") && f.endsWith(".json"))

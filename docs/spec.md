@@ -80,7 +80,9 @@ It shows a real SMART on FHIR launch and scoped access, an honest data visual, a
 A provisional number is always shown as "at least" (`comparator: >=` in the export). A confirmed day with no number is drawn unknown, never as zero (ADR 0010).
 
 ### 5.3 Last sync
-Each strip carries the last sync time of the sensor behind it: a marker on the day line, and the words "last synced N days ago". Days after the last sync are drawn as unknown or provisional, and the marker explains why. late-sync does not currently export this. late-sync (slice 6) does not export it. **A request to late-sync:** add each sensor's last sync time to its `Device` as an extension (its shape is late-sync's to settle). The app reads `http://example.org/late-sync/StructureDefinition/last-sync` and says "Last sync not reported" until it exists, never a guess (ADR 0012). Each strip also keeps "Last confirmed day" (ADR 0010), because a sync is not a promise that every puff arrived.
+Each strip carries the last sync time of the sensor behind it, read from the `Device`'s extension `http://example.org/late-sync/StructureDefinition/last-sync` (late-sync's ADR 0013; a date-time of the latest sync it stored). The app says "Last sync: DATE (N days before the record ends)", or "after" when the sync is later than the record, with the caveat that a sync does not mean every puff arrived. If a Device has no extension it says "Last sync not reported", never a guess (ADR 0012, ADR 0016). Each strip also keeps "Last confirmed day" (ADR 0010).
+
+**Late data landing (settled in slice 5, ADR 0016).** late-sync can export the same run as of an earlier day (its ADR 0014). We pin three such sets beside the full export and the demo loads an earlier one, then a later one.
 
 ### 5.4 Figures
 - Over a range, a figure is computed from confirmed days only, and always states "based on N of M days". It is never extrapolated over unknown days.
@@ -133,9 +135,9 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 0. **Spec PR** (this one).
 1. **Stack and launch:** Compose with HAPI loaded with the cohort and the launcher in front; a bare app that launches and shows the patient's name; settle the scopes; check library versions; CI.
 2. **Strips on late-sync's real export:** a pinned snapshot of five patients, loaded into HAPI (ADR 0009); controller and rescue strips with three states and "last confirmed day" (ADR 0010); mapping tests against the snapshot.
-3. **Lung function, detail and updates:** FEV1/FVC points (ADR 0011), a day's detail with arrow-key navigation, the last sync reading with a "not reported" fallback and "updated since you last looked" marks (ADR 0012), accessibility checks. Showing real late data landing waits for late-sync's as-of export.
+3. **Lung function, detail and updates:** FEV1/FVC points (ADR 0011), a day's detail with arrow-key navigation, the last sync reading with a "not reported" fallback and "updated since you last looked" marks (ADR 0012), accessibility checks.
 4. **Summary service and evals:** in two parts. **4a** (no money): the service on fhir-over-mcp (ADR 0013), the case set, the deterministic checks, oracle, null and a scripted reader (ADR 0014), the summary box in the app. **4b:** a first paid run by hand, Haiku first, with a cost cap.
-5. **Real late-sync output:** replace the fixture when late-sync's FHIR export exists; adjust the contract.
+5. **Real late-sync output (done):** re-pin to late-sync's current export with the last-sync extension, add its as-of sets, and make the "late data lands" step real (ADR 0016). Reading live output instead of a snapshot is a later choice.
 6. **Observability and README:** metrics, traces, one-command demo, the case study's screenshots.
 
 ## 13. Acceptance criteria (v1)
@@ -149,7 +151,7 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 ## 14. Open questions
 | # | Question | Leaning | By |
 |---|---|---|---|
-| 1 | How does late-sync export each sensor's last sync time? | Not exported (checked 2026-12-06). Slice 2 shows "last confirmed day"; a `Device` extension is a request to late-sync | open |
+| 1 | How does late-sync export each sensor's last sync time? | **Settled in slice 5:** a `Device` extension, `last-sync`, with the latest stored sync's date-time (late-sync's ADR 0013); we read it (ADR 0016) | slice 5 |
 | 2 | Does the launcher's patient picker need to be a custom list of ids for the cohort? | **Settled in slice 1:** no. A launch code carrying the patient id works, and the launcher's own page picks from HAPI. Use encounter `NONE` ([running locally](running-locally.md)) | slice 1 |
 | 3 | Which scopes does a real EHR need that the launcher doesn't enforce? | **Partly settled in slice 1:** granular `patient/<Type>.read` scopes work through the launcher, though its smart-configuration lists only `patient/*.*`; a real EHR's supported scopes are not checked and not built | slice 1 |
 | 4 | Is the summary service Python (reusing fhir-over-mcp) or a TypeScript service? | **Settled in slice 4a:** Python, on fhir-over-mcp's agent (ADR 0013) | slice 4 |

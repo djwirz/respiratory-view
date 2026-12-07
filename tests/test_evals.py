@@ -24,8 +24,9 @@ def test_truth_counts_unknown_days_and_leaves_them_out_of_figures() -> None:
     t = truth.compute("714e0bac-10f3-1a43-8fd2-85ac47fb34f7")
     assert t.unknown_days == {"controller": 35, "rescue": 0}
     assert t.facts["controller-unknown-days"].value == "35"
-    # Doses come from confirmed days only: 55 confirmed days, 2 doses each.
-    assert t.facts["controller-doses-taken-confirmed"].value == "110"
+    # Doses come from confirmed days only: 55 confirmed days, 100 doses taken in all (4 of
+    # those days are confirmed zeros, summed from the fixture by hand when the snapshot was re-pinned).
+    assert t.facts["controller-doses-taken-confirmed"].value == "100"
     assert "fev1-fvc-latest" not in t.facts
 
 
@@ -149,3 +150,12 @@ def test_a_sentence_without_an_inhaler_takes_the_one_before_it() -> None:
     assert scorers.score(SILENT, _with(answer, text=text), retrieved).passed
     text = answer.text + " Controller: it was used on 55 days. Otherwise zero puffs."
     assert not scorers.score(SILENT, _with(answer, text=text), retrieved).passed
+
+
+def test_confirmed_days_with_no_doses_taken_can_be_said_if_they_are_called_confirmed() -> None:
+    # The re-pinned export has confirmed controller days with zero doses (4 for this patient, 35 unknown days).
+    answer, retrieved = _oracle(SILENT)
+    said = _with(answer, text=answer.text + " On 4 confirmed controller days, no doses were taken.")
+    assert scorers.score(SILENT, said, retrieved).passed
+    bare = _with(answer, text=answer.text + " Controller: no doses were taken.")
+    assert any("zero use" in f for f in scorers.score(SILENT, bare, retrieved).failures)
