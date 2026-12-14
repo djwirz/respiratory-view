@@ -32,3 +32,6 @@ Building. PR #1 (spec, artifact spec, ADRs 0001–0008) is merged. Slice 1 (stac
 4. **Grounded:** every summary claim has a reference the app can resolve.
 5. **Descriptive only:** no prediction, risk score or advice.
 6. **Not a medical device,** and it says so.
+
+## Local differences
+- This project runs locally (ADR 0008): there is no deployed app to develop against.
