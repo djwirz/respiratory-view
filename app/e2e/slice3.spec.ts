@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { cells, strip, updatedCells } from "./grid";
 import { launchUrl } from "./launch";
 
 const HAPI = "http://localhost:8082/fhir";
@@ -33,23 +34,37 @@ test("a patient with no readings is told so, not shown an empty chart", async ({
 
 test("selecting a day explains both inhalers and names the source", async ({ page }) => {
   await open(page, NO_LUNG);
-  await page.locator('.strip .cell[data-state="unknown"]').first().click();
+  await cells(page, "not-known").first().click();
   await expect(page.getByTestId("detail-controller")).toContainText("not known");
   await expect(page.getByTestId("detail-rescue")).toContainText("Source: Observation/adh-rescue-");
 });
 
-test("arrow keys move through the grid and there is one tab stop per strip", async ({ page }) => {
+test("one tab stop per strip; arrows move focus without selecting, Enter selects", async ({ page }) => {
   await open(page, NO_LUNG);
-  const strip = page.getByRole("group", { name: "controller inhaler, day by day" });
-  await expect(strip.locator('.cell[tabindex="0"]')).toHaveCount(1);
-  const first = strip.locator(".cell").first();
-  await first.focus();
+  const grid = strip(page);
+  await expect(grid.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1);
+  await grid.locator('[role="gridcell"]').first().focus();
   await page.keyboard.press("ArrowRight"); // next week, same weekday
-  const date = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.date);
-  expect(date).toBe("2026-08-10");
+  await expect(grid.locator('[data-key="2026-08-10"]')).toBeFocused();
+  await expect(page.getByTestId("detail")).not.toContainText("2026-08-10"); // focus alone does not select
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("detail")).toContainText("2026-08-10");
+  await expect(grid.locator('[data-key="2026-08-10"]')).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown");
-  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.date)).toBe("2026-08-11");
+  await expect(grid.locator('[data-key="2026-08-11"]')).toBeFocused();
+});
+
+test("both strips pass axe, and at 360 px the page does not scroll sideways", async ({ page }) => {
+  await open(page, NO_LUNG);
+  for (const width of [900, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(strip(page)).toBeVisible();
+    // Both grids; `label` is a property of pb-grid, not an attribute, so select the element.
+    await expect(page.locator("pb-grid")).toHaveCount(2);
+    const axe = await new AxeBuilder({ page }).include("pb-grid").analyze();
+    expect(axe.violations, `at ${width} px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });
 
 test("last sync comes from the Device, one date per sensor, with the caveat", async ({ page }) => {
@@ -143,15 +158,15 @@ test("late data lands: load an earlier export, then a later one, and the changed
     await loadSet(request, later);
     await page.getByRole("button", { name: "Refresh data" }).click();
     await expect(page.getByTestId("changes")).toHaveText(`${changed.length} days updated since you last looked.`);
-    await expect(page.locator(".cell.updated")).toHaveCount(changed.length);
-    await page.locator(".cell.updated").first().click();
+    await expect(updatedCells(page)).toHaveCount(changed.length);
+    await updatedCells(page).first().click();
     await expect(page.getByTestId("detail")).toContainText("Updated since you last looked.");
     // Last sync now comes from the later export, one date per sensor.
     const dates = device.map((d) => d.extension?.find((e) => e.url.endsWith("/last-sync"))?.valueDateTime?.slice(0, 10) as string);
     for (const date of dates) await expect(page.getByText(new RegExp(`Last sync: ${date} `))).toHaveCount(1);
     await page.getByRole("button", { name: "Refresh data" }).click();
     await expect(page.getByTestId("changes")).toHaveText("No changes since you last looked.");
-    await expect(page.locator(".cell.updated")).toHaveCount(0);
+    await expect(updatedCells(page)).toHaveCount(0);
   } finally {
     await loadSet(request, FIXTURES); // put the full set back for the other tests
   }
@@ -161,7 +176,7 @@ test("screenshot for the docs", async ({ page }) => {
   test.skip(!process.env.SCREENSHOT, "docs screenshot, only with SCREENSHOT=1");
   await page.setViewportSize({ width: 900, height: 1500 });
   await open(page, WITH_LUNG);
-  await page.locator('.strip .cell[data-state="provisional"]').first().click();
+  await cells(page, "provisional").first().click();
   await page.screenshot({ path: "../docs/media/lung-and-detail.png", fullPage: true });
 });
 
@@ -174,7 +189,7 @@ test("screenshots of late data landing, for the docs", async ({ page, request })
     await page.screenshot({ path: "../docs/media/late-before.png", clip: { x: 0, y: 0, width: 900, height: 900 } });
     await loadSet(request, join(FIXTURES, "as-of", "2026-10-22"));
     await page.getByRole("button", { name: "Refresh data" }).click();
-    await expect(page.locator(".cell.updated").first()).toBeVisible();
+    await expect(updatedCells(page).first()).toBeVisible();
     await page.screenshot({ path: "../docs/media/late-after.png", clip: { x: 0, y: 0, width: 900, height: 900 } });
   } finally {
     await loadSet(request, FIXTURES);
