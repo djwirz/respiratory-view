@@ -59,10 +59,10 @@ test("both strips pass axe, and at 360 px the page does not scroll sideways", as
   for (const width of [900, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(strip(page)).toBeVisible();
-    for (const role of ["controller", "rescue"] as const) {
-      const axe = await new AxeBuilder({ page }).include(`pb-grid[label^="${role}"]`).analyze();
-      expect(axe.violations, `${role} at ${width} px`).toEqual([]);
-    }
+    // Both grids; `label` is a property of pb-grid, not an attribute, so select the element.
+    await expect(page.locator("pb-grid")).toHaveCount(2);
+    const axe = await new AxeBuilder({ page }).include("pb-grid").analyze();
+    expect(axe.violations, `at ${width} px`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
