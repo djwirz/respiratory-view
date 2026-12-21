@@ -1,6 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { cells, updatedCells } from "./grid";
 import { launchUrl } from "./launch";
 
 // Records docs/media/demo.webm: the real flow on synthetic data, with captions.
@@ -68,11 +69,11 @@ test("record the demo", async ({ browser }) => {
 
     await page.getByTestId("controller-figure").scrollIntoViewIfNeeded();
     await caption(page, "Controller and rescue strips. Each figure says how many days it rests on.", 4000);
-    await page.locator('.strip .cell[data-state="unknown"]').first().scrollIntoViewIfNeeded();
+    await cells(page, "not-known").first().scrollIntoViewIfNeeded();
     await caption(page, "Confirmed, provisional and not-known days differ by shape and pattern, not colour alone.", 4500);
-    await page.locator('.strip .cell[data-state="unknown"]').first().click();
+    await cells(page, "not-known").first().click();
     await caption(page, "A day with no sync is 'not known'. It is never shown, or counted, as zero.", 4500);
-    await page.locator('.strip .cell[data-state="provisional"]').first().click();
+    await cells(page, "provisional").first().click();
     await caption(page, "Day detail: both inhalers, the state, and the source record it came from.", 4500);
 
     await page.getByTestId("lung-summary").scrollIntoViewIfNeeded();
@@ -89,10 +90,10 @@ test("record the demo", async ({ browser }) => {
     await loadSet(page, join(FIXTURES, "as-of", "2026-10-22"));
     await caption(page, "Meanwhile a later export (2026-10-22) is loaded into the server...", 3000);
     await page.getByRole("button", { name: "Refresh data" }).click();
-    await expect(page.locator(".cell.updated").first()).toBeVisible();
+    await expect(updatedCells(page).first()).toBeVisible();
     await page.getByTestId("changes").scrollIntoViewIfNeeded();
     await caption(page, "...and Refresh marks every changed day 'updated'. The last sync moves too.", 5000);
-    await page.locator(".cell.updated").first().click();
+    await updatedCells(page).first().click();
     await caption(page, "The day's detail says it was updated since you last looked.", 4000);
 
     // The summary box, with no model key in the service.

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cells, strip } from "./grid";
 import { launchUrl } from "./launch";
 
 // A patient in fixtures/late-sync-seed-1 with all three states (see its PROVENANCE.md):
@@ -11,10 +12,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the controller strip shows confirmed, provisional and unknown days", async ({ page }) => {
-  const strip = page.getByRole("group", { name: "controller inhaler, day by day" });
-  await expect(strip.locator('[data-state="confirmed"]')).toHaveCount(55);
-  await expect(strip.locator('[data-state="provisional"]')).toHaveCount(1);
-  await expect(strip.locator('[data-state="unknown"]')).toHaveCount(35);
+  const grid = strip(page);
+  await expect(grid.locator('[data-state="confirmed"]')).toHaveCount(55);
+  await expect(grid.locator('[data-state="provisional"]')).toHaveCount(1);
+  await expect(grid.locator('[data-state="not-known"]')).toHaveCount(35);
 });
 
 test("figures say how many days they rest on and leave unknown days out", async ({ page }) => {
@@ -23,28 +24,27 @@ test("figures say how many days they rest on and leave unknown days out", async 
 });
 
 test("an unknown day is marked, never zero", async ({ page }) => {
-  const unknown = page.locator('.strip .cell[data-state="unknown"]').first();
+  const unknown = cells(page, "not-known").first();
   await expect(unknown).toHaveText("?");
   await expect(unknown).toHaveAttribute("aria-label", /not known.*not zero|not known/i);
   // No unknown cell anywhere says 0.
-  for (const text of await page.locator('.strip .cell[data-state="unknown"]').allTextContents()) {
+  for (const text of await cells(page, "not-known").allTextContents()) {
     expect(text).not.toMatch(/\d/);
   }
 });
 
 test("state is carried by more than colour: border style differs by state", async ({ page }) => {
   const style = async (state: string) =>
-    page
-      .locator(`.strip .cell[data-state="${state}"]`)
+    cells(page, state)
       .first()
       .evaluate((el) => getComputedStyle(el).borderTopStyle);
   expect(await style("confirmed")).toBe("solid");
   expect(await style("provisional")).toBe("dashed");
-  expect(await style("unknown")).toBe("dotted");
+  expect(await style("not-known")).toBe("dotted");
 });
 
 test("every day can be reached by keyboard and explained", async ({ page }) => {
-  const cell = page.locator('.strip .cell[data-state="provisional"]').first();
+  const cell = cells(page, "provisional").first();
   await cell.focus();
   await page.keyboard.press("Enter");
   // In the current export this patient's one provisional controller day carries no count yet.

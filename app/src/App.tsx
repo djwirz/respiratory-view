@@ -8,7 +8,7 @@ import { type DeviceResource, type LastSync, lastSyncByRole, sayLastSync } from 
 import { LungTimeline } from "./LungTimeline";
 import { FEV1_FVC_CODE, type LungReading, toReadings } from "./lung";
 import { type HumanName, displayName } from "./patient";
-import { Legend, Strip } from "./Strip";
+import { Strip } from "./Strip";
 import { Summary } from "./Summary";
 
 interface PatientView {
@@ -118,7 +118,6 @@ export function App() {
             <>
               <Section title="Controller inhaler" figure={sayShare(controllerFigure(controller))} days={controller} role="controller" selected={selected} changed={changed} onSelect={setSelected} sync={syncs?.controller ?? { at: null }} end={last} />
               <Section title="Rescue inhaler" figure={sayRescue(rescueFigure(rescue))} days={rescue} role="rescue" selected={selected} changed={changed} onSelect={setSelected} sync={syncs?.rescue ?? { at: null }} end={last} />
-              <Legend />
               <DayDetail date={selected} days={view.days} changed={changed} />
               <Summary days={view.days} readings={view.readings} onSelect={setSelected} />
               <DataTable controller={controller} rescue={rescue} />
@@ -155,7 +154,7 @@ function Section(props: {
           ? `Last confirmed day: ${through.date}${through.laterUnconfirmed > 0 ? `; ${through.laterUnconfirmed} later days are not confirmed.` : "."}`
           : "No day is confirmed."}
       </p>
-      <Strip role={props.role} days={props.days} selected={props.selected} changed={props.changed} onSelect={props.onSelect} />
+      <Strip role={props.role} days={props.days} selected={props.selected} changed={props.changed} onSelect={props.onSelect} showKey={props.role === "rescue"} />
     </section>
   );
 }
