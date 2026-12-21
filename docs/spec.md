@@ -119,13 +119,13 @@ Below the strips, a short descriptive paragraph: what the record shows, which da
 - CLI: `rv-eval` runs the oracle and null baselines over the cases (free). A paid model run is by hand, in slice 4b, with a cost cap (ADR 0014).
 
 ## 9. Stack
-TypeScript, React, Vite, fhirclient.js, Vitest, Playwright; a small charting layer chosen in slice 2 (hand-drawn SVG is likely). Python 3.12 with uv, FastAPI, the Anthropic SDK and fhir-over-mcp pinned to a tag (until its v0.2.0 is tagged, to the commit of its PR #19) for the summary service and evals. Docker Compose: smart-launcher-v2, HAPI, the app, the summary service. Library versions are from memory: verify them in slice 1.
+TypeScript, React, Vite, fhirclient.js, Vitest, Playwright; the day strips are parts-bin's `pb-grid` from `@djwirzz/components`, themed by `@djwirzz/tokens` (slice 7, ADR 0018); lung function is hand-drawn. Python 3.12 with uv, FastAPI, the Anthropic SDK and fhir-over-mcp pinned to a tag (until its v0.2.0 is tagged, to the commit of its PR #19) for the summary service and evals. Docker Compose: smart-launcher-v2, HAPI, the app, the summary service. Library versions are from memory: verify them in slice 1.
 
 ## 10. Observability
 Structured logs from the summary service with a request id; an OpenTelemetry trace per summary (model call, tool calls, FHIR requests) to the same Grafana Cloud pattern as fhir-over-mcp, only where an endpoint is set; counters for launches, summaries by outcome and checks failed. Locally, the logs suffice. **Built in slice 6 (ADR 0017):** JSON logs with a request id and an `X-Request-Id` header, a span per summary and counters (summaries by status, claims dropped, checks failed, cost, duration), exported only if `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Launches are not counted: the app has no backend. No dashboard is built.
 
 ## 11. Testing and CI
-- **Unit and component:** day-state mapping, figure arithmetic ("N of M"), the strip's accessibility text.
+- **Unit and component:** day-state mapping, figure arithmetic ("N of M"), the strip's accessibility text and the mapping of days to grid cells.
 - **Contract:** the fixture against late-sync's documented shape (spec §6), and, when it exists, against late-sync's real export.
 - **End to end:** Playwright through the launcher against the Compose stack: launch, read, strips rendered with all three states.
 - **Evals:** oracle and null on every PR; model runs by hand.
@@ -139,6 +139,7 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 4. **Summary service and evals:** in two parts. **4a** (no money): the service on fhir-over-mcp (ADR 0013), the case set, the deterministic checks, oracle, null and a scripted reader (ADR 0014), the summary box in the app. **4b:** a first paid run by hand, Haiku first, with a cost cap.
 5. **Real late-sync output (done):** re-pin to late-sync's current export with the last-sync extension, add its as-of sets, and make the "late data lands" step real (ADR 0016). Reading live output instead of a snapshot is a later choice.
 6. **Observability and README (done):** logs, a trace and counters in the summary service (ADR 0017), `scripts/demo.sh`, the case study README with the late-data screenshots and how AI was used. The recorded demo and a Grafana dashboard were cut.
+7. **Adopt `pb-grid` (planned, ADR 0018):** after parts-bin releases a `respiratory` theme and a components release that accepts it, swap the strip for `pb-grid`: exact-pinned install, `toGridCells` and tests, selectors and axe checks in e2e, arrows move and Enter selects.
 
 ## 13. Acceptance criteria (v1)
 1. One command on a fresh clone with Docker brings up the stack; the launcher opens the app on a synthetic patient.
@@ -159,3 +160,4 @@ Structured logs from the summary service with a request id; an OpenTelemetry tra
 | 6 | Hand-drawn SVG or a chart library for the strips? | **Settled in slice 2:** neither. A grid of buttons with CSS patterns (ADR 0010) | slice 2 |
 | 7 | HAPI's patient ids with late-sync's output (late-sync §12 Q5) | **Settled in slice 2:** the loader keeps the cohort's ids, as late-sync's ADR 0011 does, and its Observations refer to them | slice 2 |
 | 8 | A hosted static demo later? | Only with a new ADR | after v1 |
+| 9 | Use parts-bin's `pb-grid` for the strips? | **Settled in ADR 0018:** yes, behind a thin wrapper, once its `respiratory` theme is released | slice 7 |
