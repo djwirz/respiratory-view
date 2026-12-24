@@ -29,6 +29,7 @@ The summary box under the strips shows only figures the app can find and count i
 ## The idea
 - Launched from a self-hosted SMART launcher in front of a local HAPI server ([ADR 0003](docs/adr/0003-self-hosted-launcher-in-front-of-hapi.md)).
 - Reads synthetic patients from [synthetic-cohort](https://github.com/djwirz/synthetic-cohort) and day-by-day adherence from [late-sync](https://github.com/djwirz/late-sync) (a pinned snapshot of its real export, with three earlier-day sets, [ADR 0009](docs/adr/0009-pinned-snapshot-of-late-sync-export.md), [ADR 0016](docs/adr/0016-repin-to-late-sync-export-with-timed-sets.md)).
+- Draws the day strips with `pb-grid` from [parts-bin](https://github.com/djwirz/parts-bin) (`@djwirzz/components` 0.11.0 and `@djwirzz/tokens` 0.4.0, which has a `respiratory` theme), behind a thin wrapper that keeps the day states and labels in this app ([ADR 0018](docs/adr/0018-adopt-pb-grid-from-parts-bin.md)). parts-bin marks `pb-grid` as a prototype, and ADR 0018 notes a real screen reader and forced-colours mode were not checked.
 - Draws confirmed, provisional and unknown days differently, with each sensor's last sync ([ADR 0004](docs/adr/0004-three-day-states-and-the-last-sync.md), [ADR 0010](docs/adr/0010-calendar-grid-and-figures-from-confirmed-days.md)).
 - A short descriptive summary built on FHIR over MCP, with a reference for each claim and an eval suite ([ADR 0006](docs/adr/0006-descriptive-summary-on-fhir-over-mcp.md), [ADR 0013](docs/adr/0013-summary-service-token-binding-and-stdio-mcp.md), [ADR 0014](docs/adr/0014-eval-design-truth-from-code-and-free-baselines.md)).
 
@@ -42,7 +43,7 @@ Built with Claude Code, one slice per pull request, planned first and reviewed b
 - **An upstream bug, found here and fixed upstream:** fhir-over-mcp v0.2.0's `serve` could not start from an installed package (its default config was outside the package). v0.2.1 ships it inside, and this service now runs `serve` directly instead of the small entry point it carried ([ADR 0013](docs/adr/0013-summary-service-token-binding-and-stdio-mcp.md) records the original workaround).
 
 ## Summary evals: the first model run
-*These results were made on the earlier snapshot (late-sync `1c32116`). The data has since been re-pinned (ADR 0016): controller days can now be zero or below schedule. The runs have not been repeated on it.*
+*These results were made on the earlier snapshot (late-sync `1c32116`). The data has since been re-pinned (ADR 0016): controller days can now be zero or below schedule. They were repeated on it: see "On the re-pinned data" below (14 of 21 attempts passed, $0.93).*
 
 One model (Claude Haiku 5.5), 8 cases, 3 repeats each, run by hand on 2026-12-06 with a cost cap ([ADR 0015](docs/adr/0015-first-paid-run-protocol.md)). Truth is computed from the files by code; the checks are deterministic ([ADR 0014](docs/adr/0014-eval-design-truth-from-code-and-free-baselines.md)). Every figure the model stated across the run was in the right shape and cited records the tools had returned (every answered attempt covered all the figures the truth holds); what failed is below. Raw rows: [runs/20261206T172319Z](runs/20261206T172319Z/).
 

@@ -47,7 +47,7 @@ SMART on FHIR launch and OAuth scopes, FHIR R4, healthcare UX, TypeScript and Re
 - **CI/CD:** lint, types, unit, component, contract, the no-model evals and gitleaks on every PR. No deploy in v1.
 
 ## Depth target
-Current rung: nothing yet. Target rung: 3 (engineered). The usual "deployed" part is replaced in v1 by a one-command local stack (ADR 0008).
+Target rung: 3 (engineered). Where it stands (2026-12-24): all six build-stack slices are built, with tests and CI (Python, app, a Compose launch test, secret scan), evals, logs, traces and counters in the summary service, and ADRs 0001 to 0018. It is not deployed: there is no hosted demo and no tagged release, so it is not shown as live anywhere (ADR 0008). Whether that counts as rung 3 is Dan's call; this file does not claim it. The usual "deployed" part is replaced in v1 by a one-command local stack (ADR 0008).
 
 ## Build stack (in order)
 1. The stack and the launch: Compose with HAPI and the launcher, a blank app that launches and reads the patient.
